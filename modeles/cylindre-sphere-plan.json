@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "titre": "Cylindre et sphère qui roulent sur un plan incliné",
+  "chapitre": "Solides en rotation",
+  "motsCles": ["roulement sans glissement","moment d’inertie","course","boule pleine"],
+  "enonce": "Un cylindre plein et une sphère pleine, homogènes, de même masse m = 1,0 kg et de même rayon R = 5 cm, sont lâchés sans vitesse du haut d'un plan incliné d'un angle α = 20° et de longueur 2 m. Ils roulent sans glisser.\n1) Déterminer l'accélération du centre de chaque solide.\n2) Lequel arrive le premier en bas ? Avec quelle vitesse ?",
+  "secondesReelles": 0.2,
+  "constantes": [
+    {"id":"g","expr":"9.81"},
+    {"id":"hb","expr":"0.15"},
+    {"id":"kc","expr":"0.5"},
+    {"id":"ks","expr":"0.4"}
+  ],
+  "parametres": [
+    {"id":"alpha","symbole":"α","nom":"Angle du plan","unite":"°","min":5,"max":35,"pas":1,"defaut":20,"redemarre":true},
+    {"id":"L","symbole":"L","nom":"Longueur de la descente","unite":"m","min":0.5,"max":3,"pas":0.1,"defaut":2,"redemarre":true},
+    {"id":"m","symbole":"m","nom":"Masse de chaque solide","unite":"kg","min":0.2,"max":3,"pas":0.1,"defaut":1,"redemarre":true},
+    {"id":"R","symbole":"R","nom":"Rayon de chaque solide","unite":"m","min":0.03,"max":0.1,"pas":0.005,"defaut":0.05,"redemarre":true}
+  ],
+  "options": [],
+  "etat": [
+    {"id":"sc","depart":"0","derivee":"vc*(1-pc)"},
+    {"id":"vc","depart":"0","derivee":"g*sin(alpha*pi/180)/(1+kc)*(1-pc)"},
+    {"id":"pc","depart":"0","derivee":"0"},
+    {"id":"tc","depart":"0","derivee":"1-pc"},
+    {"id":"ss","depart":"0","derivee":"vs*(1-ps)"},
+    {"id":"vs","depart":"0","derivee":"g*sin(alpha*pi/180)/(1+ks)*(1-ps)"},
+    {"id":"ps","depart":"0","derivee":"0"},
+    {"id":"ts","depart":"0","derivee":"1-ps"}
+  ],
+  "intermediaires": [
+    {"id":"al","expr":"alpha*pi/180"},
+    {"id":"ac","expr":"g*sin(al)/(1+kc)"},
+    {"id":"as","expr":"g*sin(al)/(1+ks)"},
+    {"id":"dc","expr":"L-sc"},
+    {"id":"ds","expr":"L-ss"},
+    {"id":"xc","expr":"dc*cos(al)-R*sin(al)"},
+    {"id":"yc","expr":"hb+dc*sin(al)+R*cos(al)"},
+    {"id":"xs","expr":"ds*cos(al)-R*sin(al)"},
+    {"id":"ys","expr":"hb+ds*sin(al)+R*cos(al)"},
+    {"id":"thc","expr":"sc/R"},
+    {"id":"ths","expr":"ss/R"},
+    {"id":"fc","expr":"m*(g*sin(al)-ac)"},
+    {"id":"fs","expr":"m*(g*sin(al)-as)"},
+    {"id":"Nr","expr":"m*g*cos(al)"}
+  ],
+  "arrets": [
+    {"si":"pc*ps","message":"Les deux solides sont arrivés en bas du plan."}
+  ],
+  "evenements": [
+    {"nom":"arrivée du cylindre","si":"(sc>=L)*(1-pc)","effets":{"sc":"L","pc":"1"}},
+    {"nom":"arrivée de la sphère","si":"(ss>=L)*(1-ps)","effets":{"ss":"L","ps":"1"}}
+  ],
+  "mesures": [
+    {"id":"acc_c","symbole":"a cyl","nom":"Accélération du cylindre pendant la descente","unite":"m/s²","decimales":2,"expr":"ac","equilibre":null},
+    {"id":"acc_s","symbole":"a sph","nom":"Accélération de la sphère pendant la descente","unite":"m/s²","decimales":2,"expr":"as","equilibre":null},
+    {"id":"v_c","symbole":"v cyl","nom":"Vitesse du cylindre (gardée à l'arrivée)","unite":"m/s","decimales":2,"expr":"vc","equilibre":null},
+    {"id":"v_s","symbole":"v sph","nom":"Vitesse de la sphère (gardée à l'arrivée)","unite":"m/s","decimales":2,"expr":"vs","equilibre":null},
+    {"id":"d_c","symbole":"s cyl","nom":"Distance parcourue par le cylindre","unite":"m","decimales":3,"expr":"sc","equilibre":null},
+    {"id":"d_s","symbole":"s sph","nom":"Distance parcourue par la sphère","unite":"m","decimales":3,"expr":"ss","equilibre":null},
+    {"id":"t_c","symbole":"t cyl","nom":"Chronomètre du cylindre","unite":"s","decimales":2,"expr":"tc","equilibre":null},
+    {"id":"t_s","symbole":"t sph","nom":"Chronomètre de la sphère","unite":"s","decimales":2,"expr":"ts","equilibre":null},
+    {"id":"E_c","symbole":"Em cyl","nom":"Énergie mécanique du cylindre","unite":"J","decimales":3,"expr":"0.5*m*vc^2+0.5*(kc*m*R^2)*(vc/R)^2+m*g*(yc-hb-R*cos(al))","equilibre":null},
+    {"id":"E_s","symbole":"Em sph","nom":"Énergie mécanique de la sphère","unite":"J","decimales":3,"expr":"0.5*m*vs^2+0.5*(ks*m*R^2)*(vs/R)^2+m*g*(ys-hb-R*cos(al))","equilibre":null}
+  ],
+  "courbes": ["v_c","v_s","d_c","d_s"],
+  "objets": [
+    {"type":"sol","y":"0"},
+    {"type":"plan_incline","bas":["0","hb","0"],"angle":"al","longueur":"L","largeur":"0.5"},
+    {"type":"support","de":["0","0","-0.2"],"a":["0","hb","-0.2"]},
+    {"type":"support","de":["0","0","0.2"],"a":["0","hb","0.2"]},
+    {"type":"support","de":["L*cos(al)","0","-0.2"],"a":["L*cos(al)","hb+L*sin(al)","-0.2"]},
+    {"type":"support","de":["L*cos(al)","0","0.2"],"a":["L*cos(al)","hb+L*sin(al)","0.2"]},
+    {"type":"repere","de":["0","hb","-0.25"],"a":["0","hb","0.25"]},
+    {"type":"cylindre","centre":["xc","yc","-0.12"],"rayon":"R","longueur":"0.1","axe":["0","0","1"],"rotation":"thc","couleur":"#c9a227","nom":"cylindre"},
+    {"type":"bille","centre":["xc+0.7*R*cos(thc)","yc+0.7*R*sin(thc)","-0.07"],"rayon":"0.12*R","couleur":"#222222","nom":""},
+    {"type":"bille","centre":["xs","ys","0.12"],"rayon":"R","couleur":"#b8bec6","nom":"sphère"},
+    {"type":"bille","centre":["xs+0.7*R*cos(ths)","ys+0.7*R*sin(ths)","0.12+0.714*R"],"rayon":"0.12*R","couleur":"#222222","nom":""}
+  ],
+  "vecteurs": [
+    {"etiquette":"P","nom":"Poids du cylindre","couleur":"#2e7d32","origine":["xc","yc","-0.12"],"composantes":["0","-m*g","0"],"unite":"N"},
+    {"etiquette":"N","nom":"Réaction normale sur le cylindre","couleur":"#1565c0","origine":["dc*cos(al)","hb+dc*sin(al)","-0.12"],"composantes":["-Nr*sin(al)","Nr*cos(al)","0"],"unite":"N"},
+    {"etiquette":"f","nom":"Frottement d'adhérence sur le cylindre","couleur":"#c62828","origine":["dc*cos(al)","hb+dc*sin(al)","-0.12"],"composantes":["fc*cos(al)","fc*sin(al)","0"],"unite":"N"},
+    {"etiquette":"v","nom":"Vitesse du centre du cylindre","couleur":"#f9a825","origine":["xc","yc","-0.12"],"composantes":["-vc*cos(al)","-vc*sin(al)","0"],"unite":"m/s"},
+    {"etiquette":"P'","nom":"Poids de la sphère","couleur":"#66bb6a","origine":["xs","ys","0.12"],"composantes":["0","-m*g","0"],"unite":"N"},
+    {"etiquette":"N'","nom":"Réaction normale sur la sphère","couleur":"#42a5f5","origine":["ds*cos(al)","hb+ds*sin(al)","0.12"],"composantes":["-Nr*sin(al)","Nr*cos(al)","0"],"unite":"N"},
+    {"etiquette":"f'","nom":"Frottement d'adhérence sur la sphère","couleur":"#ef5350","origine":["ds*cos(al)","hb+ds*sin(al)","0.12"],"composantes":["fs*cos(al)","fs*sin(al)","0"],"unite":"N"},
+    {"etiquette":"v'","nom":"Vitesse du centre de la sphère","couleur":"#ef6c00","origine":["xs","ys","0.12"],"composantes":["-vs*cos(al)","-vs*sin(al)","0"],"unite":"m/s"}
+  ],
+  "vues": [
+    {"nom":"Perspective","direction":[-1.5,-1.5,-4]},
+    {"nom":"Face","direction":[0,0,-1]},
+    {"nom":"Depuis le bas du plan","direction":[3,-1.5,-1.5]}
+  ],
+  "equations": [
+    "Centre de masse, le long de la pente (vers le bas) : m a = m g sin α − f",
+    "Perpendiculairement au plan : N − m g cos α = 0",
+    "Rotation autour de l'axe passant par G : J dω/dt = f R",
+    "Roulement sans glissement : v = R ω, donc a = R dω/dt",
+    "Cylindre plein : J = (1/2) m R² ; sphère pleine : J = (2/5) m R²"
+  ],
+  "hypotheses": [
+    "Solides indéformables et homogènes",
+    "Roulement sans glissement : l'adhérence est supposée suffisante",
+    "Pas de résistance au roulement ni de frottement de l'air",
+    "Référentiel terrestre supposé galiléen",
+    "Chaque solide est immobilisé à l'arrivée ; sa vitesse d'arrivée reste affichée"
+  ],
+  "ajouts": [
+    "g = 9,81 m/s²",
+    "Bas du plan surélevé de 15 cm au-dessus du sol",
+    "Longueur d'affichage du cylindre : 10 cm ; plan large de 50 cm",
+    "Solides placés côte à côte ; points noirs pour visualiser la rotation",
+    "La longueur de 2 m est la distance parcourue par le point de contact"
+  ],
+  "verifications": [
+    {"nom":"Conservation de l'énergie mécanique du cylindre","type":"conservation","mesure":"E_c","parametres":{},"options":{},"duree":1.2,"tolerance":0.001},
+    {"nom":"Conservation de l'énergie mécanique de la sphère","type":"conservation","mesure":"E_s","parametres":{},"options":{},"duree":1.2,"tolerance":0.001},
+    {"nom":"Position du cylindre comparée à la théorie","type":"valeur","mesure":"d_c","parametres":{},"options":{},"instant":1,"attendu":1.1184,"tolerance":0.002},
+    {"nom":"Vitesse de la sphère comparée à la théorie","type":"valeur","mesure":"v_s","parametres":{},"options":{},"instant":1,"attendu":2.3966,"tolerance":0.003}
+  ]
+}

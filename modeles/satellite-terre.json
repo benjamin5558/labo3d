@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "titre": "Satellite en orbite elliptique autour de la Terre",
+  "chapitre": "Gravitation et forces centrales",
+  "motsCles": ["périgée","apogée","loi de Kepler","gravitation","moment cinétique","ellipse"],
+  "enonce": "Un satellite de masse m = 500 kg tourne autour de la Terre (masse M = 5,97e24 kg, rayon 6370 km). À son périgée, il est à une distance r1 = 7000 km du centre de la Terre avec une vitesse v1 = 9,0 km/s perpendiculaire au rayon.\n1) Montrer que le moment cinétique et l'énergie mécanique se conservent.\n2) Déterminer la distance à l'apogée et la vitesse en ce point.\n3) Calculer la période.",
+  "secondesReelles": 1500,
+  "constantes": [
+    {"id":"G","expr":"6.67*10^(-11)"},
+    {"id":"MT","expr":"5.97*10^24"},
+    {"id":"RT","expr":"6370000"},
+    {"id":"mu","expr":"G*MT"}
+  ],
+  "parametres": [
+    {"id":"r1km","symbole":"r1","nom":"Distance initiale au centre de la Terre","unite":"km","min":6600,"max":9000,"pas":100,"defaut":7000,"redemarre":true},
+    {"id":"v1kms","symbole":"v1","nom":"Vitesse initiale (perpendiculaire au rayon)","unite":"km/s","min":7,"max":10,"pas":0.1,"defaut":9,"redemarre":true},
+    {"id":"m","symbole":"m","nom":"Masse du satellite","unite":"kg","min":100,"max":2000,"pas":100,"defaut":500,"redemarre":true}
+  ],
+  "options": [
+    {"id":"rayonvec","nom":"Rayon vecteur Terre-satellite","defaut":true}
+  ],
+  "etat": [
+    {"id":"x","depart":"r1km*1000","derivee":"vx"},
+    {"id":"y","depart":"0","derivee":"vy"},
+    {"id":"vx","depart":"0","derivee":"-mu*x/max(1000000, sqrt(x^2+y^2))^3"},
+    {"id":"vy","depart":"v1kms*1000","derivee":"-mu*y/max(1000000, sqrt(x^2+y^2))^3"}
+  ],
+  "intermediaires": [
+    {"id":"r","expr":"max(1000000, sqrt(x^2+y^2))"},
+    {"id":"v","expr":"sqrt(vx^2+vy^2)"},
+    {"id":"Fx","expr":"-mu*m*x/r^3"},
+    {"id":"Fy","expr":"-mu*m*y/r^3"}
+  ],
+  "arrets": [
+    {"si":"r<=RT","message":"Le satellite atteint la surface de la Terre : le modèle (sans atmosphère) s'arrête."}
+  ],
+  "mesures": [
+    {"id":"dist","symbole":"r","nom":"Distance au centre de la Terre","unite":"km","decimales":0,"expr":"r/1000","equilibre":null},
+    {"id":"vit","symbole":"v","nom":"Vitesse","unite":"km/s","decimales":3,"expr":"v/1000","equilibre":null},
+    {"id":"angle","symbole":"θ","nom":"Angle polaire depuis le point de départ","unite":"°","decimales":1,"expr":"atan2(y,x)*180/pi","equilibre":null},
+    {"id":"temps","symbole":"t","nom":"Temps écoulé","unite":"h","decimales":2,"expr":"t/3600","equilibre":null},
+    {"id":"L","symbole":"Lz","nom":"Moment cinétique par rapport à O","unite":"10¹³ kg·m²/s","decimales":3,"expr":"m*(x*vy-y*vx)/10^13","equilibre":null},
+    {"id":"Ec","symbole":"Ec","nom":"Énergie cinétique","unite":"GJ","decimales":3,"expr":"0.5*m*v^2/10^9","equilibre":null},
+    {"id":"Ep","symbole":"Ep","nom":"Énergie potentielle","unite":"GJ","decimales":3,"expr":"-mu*m/r/10^9","equilibre":null},
+    {"id":"Em","symbole":"Em","nom":"Énergie mécanique","unite":"GJ","decimales":3,"expr":"(0.5*m*v^2-mu*m/r)/10^9","equilibre":null}
+  ],
+  "courbes": ["dist","vit","L","Em"],
+  "objets": [
+    {"type":"bille","centre":["0","0","0"],"rayon":"RT","couleur":"#3a7bd5","nom":"Terre"},
+    {"type":"bille","centre":["x","y","0"],"rayon":"300000","couleur":"#c8ccd0","nom":"m"},
+    {"type":"repere","de":["0","0","0"],"a":["r1km*1000","0","0"]},
+    {"type":"repere","de":["0","0","0"],"a":["x*rayonvec","y*rayonvec","0"]},
+    {"type":"trajectoire","point":["x","y","0"],"duree":30000}
+  ],
+  "vecteurs": [
+    {"etiquette":"v","nom":"Vitesse","couleur":"#f9a825","origine":["x","y","0"],"composantes":["vx","vy","0"],"unite":"m/s"},
+    {"etiquette":"F","nom":"Force gravitationnelle","couleur":"#d32f2f","origine":["x","y","0"],"composantes":["Fx","Fy","0"],"unite":"N"}
+  ],
+  "vues": [
+    {"nom":"Plan de l'orbite","direction":[0,0,-1]},
+    {"nom":"Perspective","direction":[-1,-2,-3]}
+  ],
+  "equations": [
+    "m dv/dt = F = −(G M m / r³) OM",
+    "x'' = −G M x / (x² + y²)^(3/2)",
+    "y'' = −G M y / (x² + y²)^(3/2)",
+    "Lz = m (x vy − y vx)",
+    "Em = ½ m v² − G M m / r"
+  ],
+  "hypotheses": [
+    "Terre sphérique et fixe, centre O d'un référentiel géocentrique supposé galiléen",
+    "Satellite assimilé à un point matériel",
+    "Seule force : l'attraction gravitationnelle de la Terre",
+    "Pas de frottement atmosphérique"
+  ],
+  "ajouts": [
+    "G = 6,67e-11 N·m²/kg²",
+    "Taille d'affichage du satellite très agrandie (rayon 300 km)",
+    "Plages de réglage de r1, v1 et m",
+    "Orbite parcourue dans le sens trigonométrique, départ sur l'axe des x"
+  ],
+  "verifications": [
+    {"nom":"Conservation de l'énergie mécanique","type":"conservation","mesure":"Em","parametres":{},"options":{},"duree":26000,"tolerance":0.001},
+    {"nom":"Conservation du moment cinétique","type":"conservation","mesure":"L","parametres":{},"options":{},"duree":26000,"tolerance":0.001},
+    {"nom":"Distance à la demi-période théorique","type":"valeur","mesure":"dist","parametres":{},"options":{},"instant":6668.3,"attendu":17301.8,"tolerance":5},
+    {"nom":"Vitesse à la demi-période théorique","type":"valeur","mesure":"vit","parametres":{},"options":{},"instant":6668.3,"attendu":3.6412,"tolerance":0.005},
+    {"nom":"Retour au point de départ après une période","type":"valeur","mesure":"dist","parametres":{},"options":{},"instant":13336.6,"attendu":7000,"tolerance":10}
+  ]
+}

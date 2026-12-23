@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "titre": "Boîte sur un plan incliné avec frottement",
+  "chapitre": "Lois de Newton",
+  "motsCles": ["frottement statique","frottement cinétique","adhérence","glissement","angle limite","pente"],
+  "enonce": "Un colis de 5 kg est posé sur une rampe inclinée de 37°. On prendra sin 37° = 0,6 et cos 37° = 0,8. Le coefficient de frottement statique vaut μs = 0,75 et le coefficient de frottement cinétique μk = 0,25.\n1) Représenter les forces et décomposer le poids sur la rampe.\n2) Le colis peut-il rester immobile ? Quelle est alors la force de frottement ?\n3) On le pousse à peine et il se met à glisser : quelle est son accélération ?\n4) Il parcourt 8 m jusqu'en bas : quelle est la durée du glissement et la vitesse à l'arrivée ?\n5) Reprendre la question 3 sans frottement.",
+  "secondesReelles": 0.35,
+  "constantes": [
+    {"id":"g","expr":"9.81"},
+    {"id":"L","expr":"8"},
+    {"id":"la","expr":"0.8"},
+    {"id":"ha","expr":"0.5"},
+    {"id":"Lp","expr":"L+la"}
+  ],
+  "parametres": [
+    {"id":"angle","symbole":"α","nom":"Angle du plan","unite":"°","min":5,"max":60,"pas":1,"defaut":37,"redemarre":true},
+    {"id":"m","symbole":"m","nom":"Masse de la boîte","unite":"kg","min":1,"max":20,"pas":0.5,"defaut":5,"redemarre":true},
+    {"id":"mus","symbole":"μs","nom":"Coefficient de frottement statique","unite":"","min":0,"max":1.5,"pas":0.05,"defaut":0.75,"redemarre":true},
+    {"id":"muk","symbole":"μk","nom":"Coefficient de frottement cinétique (au plus μs)","unite":"","min":0,"max":1.5,"pas":0.05,"defaut":0.25,"redemarre":true,"utilise":"min(muk,mus)"}
+  ],
+  "options": [
+    {"id":"pousse","nom":"Toute petite poussée","defaut":true,"redemarre":true},
+    {"id":"frot","nom":"Plan avec frottement","defaut":true,"redemarre":true},
+    {"id":"comp","nom":"Composantes du poids","defaut":true}
+  ],
+  "etat": [
+    {"id":"s","depart":"0","derivee":"v"},
+    {"id":"v","depart":"0","derivee":"si((sin(angle*pi/180)>0)*max((si((angle>36.999)*(angle<37.001),0.6,sin(angle*pi/180))>mus*frot*si((angle>36.999)*(angle<37.001),0.8,cos(angle*pi/180))+0.000000001),pousse*(si((angle>36.999)*(angle<37.001),0.6,sin(angle*pi/180))>min(muk,mus)*frot*si((angle>36.999)*(angle<37.001),0.8,cos(angle*pi/180))+0.000000001)),g*(si((angle>36.999)*(angle<37.001),0.6,sin(angle*pi/180))-min(muk,mus)*frot*si((angle>36.999)*(angle<37.001),0.8,cos(angle*pi/180))),0)"}
+  ],
+  "intermediaires": [
+    {"id":"sa","expr":"si((angle>36.999)*(angle<37.001),0.6,sin(angle*pi/180))"},
+    {"id":"ca","expr":"si((angle>36.999)*(angle<37.001),0.8,cos(angle*pi/180))"},
+    {"id":"alpha","expr":"atan2(sa,ca)"},
+    {"id":"ms","expr":"mus*frot"},
+    {"id":"mk","expr":"min(muk,mus)*frot"},
+    {"id":"glisse","expr":"max((sa>ms*ca+0.000000001),pousse*(sa>mk*ca+0.000000001))"},
+    {"id":"N","expr":"m*g*ca"},
+    {"id":"Px","expr":"m*g*sa"},
+    {"id":"f","expr":"si(glisse,mk*N,Px)"},
+    {"id":"acc","expr":"si(glisse,g*(sa-mk*ca),0)"},
+    {"id":"u","expr":"L+la/2-s"},
+    {"id":"xc","expr":"u*ca"},
+    {"id":"yc","expr":"u*sa"},
+    {"id":"xg","expr":"xc-ha/2*sa"},
+    {"id":"yg","expr":"yc+ha/2*ca"}
+  ],
+  "arrets": [
+    {"si":"s>=L","message":"La boîte est arrivée en bas du plan."}
+  ],
+  "mesures": [
+    {"id":"temps","symbole":"t","nom":"Temps écoulé","unite":"s","decimales":2,"expr":"t","equilibre":null},
+    {"id":"dist","symbole":"d","nom":"Distance parcourue","unite":"m","decimales":2,"expr":"s","equilibre":null},
+    {"id":"vit","symbole":"v","nom":"Vitesse","unite":"m/s","decimales":2,"expr":"v","equilibre":null},
+    {"id":"a","symbole":"a","nom":"Accélération","unite":"m/s²","decimales":2,"expr":"acc","equilibre":null},
+    {"id":"poidsx","symbole":"P∥","nom":"Poids le long du plan","unite":"N","decimales":2,"expr":"Px","equilibre":null},
+    {"id":"normale","symbole":"N","nom":"Force normale","unite":"N","decimales":2,"expr":"N","equilibre":null},
+    {"id":"frottement","symbole":"f","nom":"Force de frottement","unite":"N","decimales":2,"expr":"f","equilibre":null},
+    {"id":"fmax","symbole":"fs,max","nom":"Frottement statique maximal","unite":"N","decimales":2,"expr":"ms*N","equilibre":null},
+    {"id":"Em","symbole":"Em","nom":"Énergie mécanique","unite":"J","decimales":2,"expr":"0.5*m*v^2+m*g*(L-s)*sa","equilibre":null}
+  ],
+  "courbes": ["vit","dist","a"],
+  "objets": [
+    {"type":"sol","y":"0"},
+    {"type":"plan_incline","bas":["0","0","0"],"angle":"alpha","longueur":"Lp","largeur":"1.6"},
+    {"type":"support","de":["Lp*ca","0","0.7"],"a":["Lp*ca","Lp*sa","0.7"]},
+    {"type":"support","de":["Lp*ca","0","-0.7"],"a":["Lp*ca","Lp*sa","-0.7"]},
+    {"type":"bloc","centre":["xg","yg","0"],"taille":["la","ha","0.8"],"rotationZ":"alpha","couleur":"#a9743f","nom":"m"}
+  ],
+  "vecteurs": [
+    {"etiquette":"P","nom":"Poids","couleur":"#2e7d32","origine":["xg","yg","0"],"composantes":["0","-m*g","0"],"unite":"N"},
+    {"etiquette":"N","nom":"Force normale","couleur":"#1565c0","origine":["xc","yc","0"],"composantes":["-N*sa","N*ca","0"],"unite":"N"},
+    {"etiquette":"f","nom":"Frottement","couleur":"#c62828","origine":["xc","yc","0"],"composantes":["f*ca","f*sa","0"],"unite":"N"},
+    {"etiquette":"P∥","nom":"Composante du poids le long du plan","couleur":"#8bc34a","origine":["xg","yg","0"],"composantes":["-comp*Px*ca","-comp*Px*sa","0"],"unite":"N"},
+    {"etiquette":"P⊥","nom":"Composante du poids perpendiculaire au plan","couleur":"#00897b","origine":["xg","yg","0"],"composantes":["comp*N*sa","-comp*N*ca","0"],"unite":"N"},
+    {"etiquette":"v","nom":"Vitesse","couleur":"#f9a825","origine":["xg","yg","0.45"],"composantes":["-v*ca","-v*sa","0"],"unite":"m/s"}
+  ],
+  "vues": [
+    {"nom":"Face","direction":[0,0,-1]},
+    {"nom":"Perspective","direction":[-2,-1,-3]}
+  ],
+  "equations": [
+    "Deuxième loi de Newton : m a = P + N + f",
+    "Perpendiculairement au plan : N = m g cos α",
+    "Le long du plan, vers le bas : m a = m g sin α − f",
+    "Au repos : f = m g sin α, possible tant que f ≤ μs N",
+    "En glissement : f = μk N, donc a = g (sin α − μk cos α)",
+    "d' = v ; v' = a"
+  ],
+  "hypotheses": [
+    "Boîte assimilée à un solide en translation, sans basculement",
+    "Plan fixe et rigide, coefficients de frottement constants",
+    "La petite poussée communique une vitesse négligeable",
+    "Résistance de l'air négligée ; référentiel terrestre galiléen"
+  ],
+  "ajouts": [
+    "g = 9,81 m/s²",
+    "Pour α = 37°, sin α = 0,6 et cos α = 0,8, valeurs approchées de l'énoncé type",
+    "Boîte dessinée de 80 cm × 50 cm × 80 cm",
+    "Plan dessiné 80 cm plus long pour que la boîte glisse sur 8 m entiers"
+  ],
+  "verifications": [
+    {"nom":"Conservation de l'énergie mécanique sans frottement","type":"conservation","mesure":"Em","parametres":{},"options":{"frot":false},"duree":1.5,"tolerance":0.001},
+    {"nom":"Boîte sans poussée : elle reste en place","type":"valeur","mesure":"dist","parametres":{},"options":{"pousse":false},"instant":1,"attendu":0,"tolerance":0.000001},
+    {"nom":"Vitesse après une seconde de glissade","type":"valeur","mesure":"vit","parametres":{},"options":{},"instant":1,"attendu":3.924,"tolerance":0.005},
+    {"nom":"Distance après une seconde de glissade","type":"valeur","mesure":"dist","parametres":{},"options":{},"instant":1,"attendu":1.962,"tolerance":0.005}
+  ]
+}

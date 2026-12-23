@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "titre": "Tige oscillant autour d’une extrémité",
+  "chapitre": "Solides en rotation",
+  "motsCles": ["pendule pesant","moment d’inertie","barre","moment cinétique","petites oscillations"],
+  "enonce": "Une tige homogène de masse m = 0,30 kg et de longueur L = 1,0 m peut tourner sans frottement dans un plan vertical autour d'un axe horizontal passant par son extrémité O. On l'écarte de θ0 = 60° et on la lâche sans vitesse initiale.\n1) Établir l'équation du mouvement.\n2) Calculer la période des petites oscillations.\n3) Quelle est la vitesse angulaire au passage par la verticale ?",
+  "secondesReelles": 0.5,
+  "constantes": [
+    {"id":"g","expr":"9.81"},
+    {"id":"H","expr":"1.5"}
+  ],
+  "parametres": [
+    {"id":"theta0","symbole":"θ0","nom":"Angle initial","unite":"°","min":2,"max":85,"pas":1,"defaut":60,"redemarre":true},
+    {"id":"L","symbole":"L","nom":"Longueur de la tige","unite":"m","min":0.5,"max":1.2,"pas":0.05,"defaut":1,"redemarre":true},
+    {"id":"m","symbole":"m","nom":"Masse de la tige","unite":"kg","min":0.05,"max":1,"pas":0.05,"defaut":0.3,"redemarre":true}
+  ],
+  "options": [
+    {"id":"comp","nom":"Comparer avec l'approximation des petits angles (pointillé)","defaut":false}
+  ],
+  "etat": [
+    {"id":"theta","depart":"theta0*pi/180","derivee":"omega"},
+    {"id":"omega","depart":"0","derivee":"-(3*g/(2*L))*sin(theta)"},
+    {"id":"thetal","depart":"theta0*pi/180","derivee":"omegal"},
+    {"id":"omegal","depart":"0","derivee":"-(3*g/(2*L))*thetal"}
+  ],
+  "intermediaires": [
+    {"id":"alpha","expr":"-(3*g/(2*L))*sin(theta)"},
+    {"id":"xG","expr":"(L/2)*sin(theta)"},
+    {"id":"yG","expr":"H-(L/2)*cos(theta)"},
+    {"id":"xA","expr":"L*sin(theta)"},
+    {"id":"yA","expr":"H-L*cos(theta)"},
+    {"id":"vGx","expr":"(L/2)*omega*cos(theta)"},
+    {"id":"vGy","expr":"(L/2)*omega*sin(theta)"},
+    {"id":"Rx","expr":"m*(L/2)*(alpha*cos(theta)-omega^2*sin(theta))"},
+    {"id":"Ry","expr":"m*(L/2)*(alpha*sin(theta)+omega^2*cos(theta))+m*g"}
+  ],
+  "arrets": [],
+  "mesures": [
+    {"id":"angle","symbole":"θ","nom":"Angle avec la verticale","unite":"°","decimales":1,"expr":"theta*180/pi","equilibre":"0"},
+    {"id":"w","symbole":"ω","nom":"Vitesse angulaire","unite":"rad/s","decimales":2,"expr":"omega","equilibre":"0"},
+    {"id":"anglel","symbole":"θ lin","nom":"Angle selon l'approximation des petits angles","unite":"°","decimales":1,"expr":"thetal*180/pi","equilibre":"0"},
+    {"id":"R","symbole":"R","nom":"Réaction de l'axe en O","unite":"N","decimales":2,"expr":"sqrt(Rx^2+Ry^2)","equilibre":"m*g"},
+    {"id":"Em","symbole":"Em","nom":"Énergie mécanique","unite":"J","decimales":4,"expr":"0.5*m*(vGx^2+vGy^2)+0.5*(m*L^2/12)*omega^2+m*g*(yG-(H-L/2))","equilibre":"0"}
+  ],
+  "courbes": ["angle","anglel","w"],
+  "objets": [
+    {"type":"sol","y":"0"},
+    {"type":"support","de":["-0.3","0","-0.15"],"a":["-0.3","H","-0.15"]},
+    {"type":"support","de":["-0.3","H","-0.15"],"a":["0","H","-0.1"]},
+    {"type":"cylindre","centre":["0","H","-0.04"],"rayon":"0.012","longueur":"0.13","axe":["0","0","1"],"rotation":"0","couleur":"#b0b0b0","nom":"O"},
+    {"type":"tige","de":["0","H","0"],"a":["xA","yA","0"],"rayon":"0.018"},
+    {"type":"bille","centre":["xG","yG","0"],"rayon":"0.025","couleur":"#c9a227","nom":"G"},
+    {"type":"repere","de":["0","H","0"],"a":["0","H-L-0.1","0"]},
+    {"type":"repere","de":["0","H","0"],"a":["comp*L*sin(thetal)","H-comp*L*cos(thetal)","0"]},
+    {"type":"trajectoire","point":["xA","yA","0"],"duree":1}
+  ],
+  "vecteurs": [
+    {"etiquette":"P","nom":"Poids","couleur":"#2e7d32","origine":["xG","yG","0.03"],"composantes":["0","-m*g","0"],"unite":"N"},
+    {"etiquette":"R","nom":"Réaction de l'axe","couleur":"#1565c0","origine":["0","H","0.03"],"composantes":["Rx","Ry","0"],"unite":"N"},
+    {"etiquette":"vG","nom":"Vitesse du centre de masse","couleur":"#f9a825","origine":["xG","yG","0.03"],"composantes":["vGx","vGy","0"],"unite":"m/s"}
+  ],
+  "vues": [
+    {"nom":"Face","direction":[0,0,-1]},
+    {"nom":"Perspective","direction":[-2,-1,-3]}
+  ],
+  "equations": [
+    "Moment cinétique en O : J θ'' = −m g (L/2) sin θ",
+    "Moment d'inertie d'une tige autour d'une extrémité : J = m L²/3",
+    "Équation du mouvement : θ'' + (3g/(2L)) sin θ = 0",
+    "Centre de masse : m aG = P + R",
+    "Comparaison en petits angles : θ'' + (3g/(2L)) θ = 0"
+  ],
+  "hypotheses": [
+    "Tige rigide, homogène, d'épaisseur négligeable",
+    "Liaison pivot parfaite en O, sans frottement",
+    "Résistance de l'air négligée",
+    "Référentiel terrestre supposé galiléen"
+  ],
+  "ajouts": [
+    "g = 9,81 m/s²",
+    "Axe O placé à 1,50 m au-dessus du sol",
+    "Épaisseur d'affichage de la tige et potence de soutien",
+    "Comparaison facultative avec le modèle des petits angles"
+  ],
+  "verifications": [
+    {"nom":"Conservation de l'énergie mécanique","type":"conservation","mesure":"Em","parametres":{},"options":{},"duree":20,"tolerance":0.001},
+    {"nom":"Passage par la verticale en petites oscillations","type":"valeur","mesure":"angle","parametres":{"theta0":2},"options":{},"instant":0.40951,"attendu":0,"tolerance":0.01},
+    {"nom":"Instant du passage par la verticale avec les valeurs du modèle (θ0 = 60°, L = 1 m)","type":"valeur","mesure":"angle","parametres":{},"options":{},"instant":0.43945,"attendu":0,"tolerance":0.3},
+    {"nom":"Vitesse angulaire à la verticale comparée à la théorie","type":"valeur","mesure":"w","parametres":{},"options":{},"instant":0.43945,"attendu":-3.836,"tolerance":0.01}
+  ]
+}

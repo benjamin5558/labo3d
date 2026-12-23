@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "titre": "Tir d’une balle, dans le vide et avec frottement de l’air",
+  "chapitre": "Cinématique et tirs",
+  "motsCles": ["projectile","tir","portée","flèche","chute libre","parabole","résistance de l’air"],
+  "enonce": "On lance une balle de masse m = 150 g depuis le sol avec une vitesse v0 = 20 m/s faisant un angle α = 45° avec l'horizontale. L'air exerce une force de frottement f = −k v avec k = 0,030 kg/s.\n1) Établir les équations horaires dans le vide, puis avec le frottement.\n2) Comparer la portée et la hauteur maximale dans les deux cas.",
+  "secondesReelles": 0.5,
+  "constantes": [
+    {"id":"g","expr":"9.81"},
+    {"id":"R","expr":"0.4"}
+  ],
+  "parametres": [
+    {"id":"v0","symbole":"v0","nom":"Vitesse initiale","unite":"m/s","min":5,"max":30,"pas":1,"defaut":20,"redemarre":true},
+    {"id":"alpha","symbole":"α","nom":"Angle de tir","unite":"°","min":10,"max":80,"pas":1,"defaut":45,"redemarre":true},
+    {"id":"m","symbole":"m","nom":"Masse","unite":"kg","min":0.05,"max":0.5,"pas":0.01,"defaut":0.15,"redemarre":true},
+    {"id":"k","symbole":"k","nom":"Coefficient de frottement de l'air","unite":"kg/s","min":0,"max":0.1,"pas":0.005,"defaut":0.03,"redemarre":true}
+  ],
+  "options": [],
+  "etat": [
+    {"id":"x","depart":"0","derivee":"vx*(1-pose)"},
+    {"id":"y","depart":"0","derivee":"vy*(1-pose)"},
+    {"id":"vx","depart":"v0*cos(alpha*pi/180)","derivee":"-(k/m)*vx*(1-pose)"},
+    {"id":"vy","depart":"v0*sin(alpha*pi/180)","derivee":"(-g-(k/m)*vy)*(1-pose)"},
+    {"id":"pose","depart":"0","derivee":"0"},
+    {"id":"hm","depart":"0","derivee":"max(vy,0)*(1-pose)"},
+    {"id":"W","depart":"0","derivee":"k*(vx^2+vy^2)*(1-pose)"},
+    {"id":"xv","depart":"0","derivee":"vxv*(1-posev)"},
+    {"id":"yv","depart":"0","derivee":"vyv*(1-posev)"},
+    {"id":"vxv","depart":"v0*cos(alpha*pi/180)","derivee":"0"},
+    {"id":"vyv","depart":"v0*sin(alpha*pi/180)","derivee":"-g*(1-posev)"},
+    {"id":"posev","depart":"0","derivee":"0"},
+    {"id":"hmv","depart":"0","derivee":"max(vyv,0)*(1-posev)"}
+  ],
+  "intermediaires": [],
+  "arrets": [
+    {"si":"pose*posev>0.5","message":"Les deux balles sont retombées au sol : comparez les portées et les hauteurs maximales."}
+  ],
+  "evenements": [
+    {"nom":"arrivée avec air","si":"(y<=0)*(vy<0)*(1-pose)","effets":{"y":"0","vx":"0","vy":"0","pose":"1"}},
+    {"nom":"arrivée dans le vide","si":"(yv<=0)*(vyv<0)*(1-posev)","effets":{"yv":"0","vxv":"0","vyv":"0","posev":"1"}}
+  ],
+  "mesures": [
+    {"id":"dist","symbole":"x","nom":"Distance horizontale, avec air","unite":"m","decimales":2,"expr":"x","equilibre":null},
+    {"id":"distv","symbole":"x vide","nom":"Distance horizontale, dans le vide","unite":"m","decimales":2,"expr":"xv","equilibre":null},
+    {"id":"alt","symbole":"y","nom":"Hauteur, avec air","unite":"m","decimales":2,"expr":"y","equilibre":null},
+    {"id":"altv","symbole":"y vide","nom":"Hauteur, dans le vide","unite":"m","decimales":2,"expr":"yv","equilibre":null},
+    {"id":"haut","symbole":"H","nom":"Plus grande hauteur atteinte, avec air","unite":"m","decimales":2,"expr":"hm","equilibre":null},
+    {"id":"hautv","symbole":"H vide","nom":"Plus grande hauteur atteinte, dans le vide","unite":"m","decimales":2,"expr":"hmv","equilibre":null},
+    {"id":"vit","symbole":"v","nom":"Vitesse, avec air","unite":"m/s","decimales":2,"expr":"sqrt(vx^2+vy^2)","equilibre":null},
+    {"id":"bilan","symbole":"Em+Wd","nom":"Énergie mécanique + énergie dissipée (avec air)","unite":"J","decimales":3,"expr":"0.5*m*(vx^2+vy^2)+m*g*y+W","equilibre":null}
+  ],
+  "courbes": ["alt","altv","dist","distv"],
+  "objets": [
+    {"type":"sol","y":"-R"},
+    {"type":"bille","centre":["x","y","0"],"rayon":"R","couleur":"#d9534f","nom":"avec air"},
+    {"type":"bille","centre":["xv","yv","0"],"rayon":"R","couleur":"#5b9bd5","nom":"vide"},
+    {"type":"trajectoire","point":["x","y","0"],"duree":8,"couleur":"#d9534f"},
+    {"type":"trajectoire","point":["xv","yv","0"],"duree":8,"couleur":"#5b9bd5"},
+    {"type":"repere","de":["0","0","0"],"a":["v0^2/g","0","0"]}
+  ],
+  "vecteurs": [
+    {"etiquette":"v","nom":"Vitesse avec air","couleur":"#f9a825","origine":["x","y","0"],"composantes":["vx","vy","0"],"unite":"m/s"},
+    {"etiquette":"v vide","nom":"Vitesse dans le vide","couleur":"#1565c0","origine":["xv","yv","0"],"composantes":["vxv","vyv","0"],"unite":"m/s"},
+    {"etiquette":"P","nom":"Poids (balle avec air)","couleur":"#2e7d32","origine":["x","y","0"],"composantes":["0","-m*g*(1-pose)","0"],"unite":"N"},
+    {"etiquette":"f","nom":"Frottement de l'air","couleur":"#8e24aa","origine":["x","y","0"],"composantes":["-k*vx","-k*vy","0"],"unite":"N"},
+    {"etiquette":"P vide","nom":"Poids (balle dans le vide)","couleur":"#00897b","origine":["xv","yv","0"],"composantes":["0","-m*g*(1-posev)","0"],"unite":"N"}
+  ],
+  "vues": [
+    {"nom":"Face","direction":[0,0,-1]},
+    {"nom":"Perspective","direction":[-2,-1,-3]}
+  ],
+  "equations": [
+    "Dans le vide : m a = m g, soit x'' = 0 et y'' = −g",
+    "Avec l'air : m a = m g − k v, soit x'' = −(k/m) x' et y'' = −g − (k/m) y'",
+    "Conditions initiales : x = y = 0 ; x' = v0 cos α ; y' = v0 sin α"
+  ],
+  "hypotheses": [
+    "Balle assimilée à un point matériel (rotation négligée)",
+    "Frottement de l'air linéaire f = −k v, air immobile",
+    "Poussée d'Archimède négligée, sol horizontal",
+    "La balle s'arrête à son premier contact avec le sol (pas de rebond)"
+  ],
+  "ajouts": [
+    "g = 9,81 m/s²",
+    "Rayon d'affichage des balles : 40 cm (agrandi pour la visibilité)",
+    "Les deux balles (avec et sans air) sont lancées en même temps pour la comparaison",
+    "Le repère au sol a pour longueur v0²/g"
+  ],
+  "verifications": [
+    {"nom":"Énergie mécanique conservée sans frottement","type":"conservation","mesure":"bilan","parametres":{"k":0},"options":{},"duree":2.5,"tolerance":0.001},
+    {"nom":"Bilan d'énergie avec frottement","type":"conservation","mesure":"bilan","parametres":{},"options":{},"duree":2.5,"tolerance":0.001},
+    {"nom":"Abscisse avec frottement à 1 s","type":"valeur","mesure":"dist","parametres":{},"options":{},"instant":1,"attendu":12.818,"tolerance":0.01},
+    {"nom":"Altitude avec frottement à 1 s","type":"valeur","mesure":"alt","parametres":{},"options":{},"instant":1,"attendu":8.224,"tolerance":0.01},
+    {"nom":"Abscisse dans le vide à 1 s","type":"valeur","mesure":"distv","parametres":{},"options":{},"instant":1,"attendu":14.142,"tolerance":0.01}
+  ]
+}

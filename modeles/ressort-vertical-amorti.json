@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "titre": "Masse au bout d’un ressort vertical, avec frottement fluide",
+  "chapitre": "Oscillateurs",
+  "motsCles": ["oscillateur amorti","pseudo-période","régime critique","régime apériodique","raideur","allongement"],
+  "enonce": "Une masse m = 0,50 kg est accrochée à un ressort vertical de raideur k = 50 N/m et de longueur à vide l0 = 20 cm. Elle est soumise à un frottement fluide f = -λ v. On l'écarte de 5 cm vers le bas depuis sa position d'équilibre et on la lâche sans vitesse.\n1) Déterminer l'allongement à l'équilibre.\n2) Établir l'équation du mouvement.\n3) Décrire le mouvement pour λ = 1 kg/s, pour l'amortissement critique, puis pour λ = 25 kg/s.",
+  "secondesReelles": 0.3,
+  "constantes": [
+    {"id":"g","expr":"9.81"},
+    {"id":"l0","expr":"0.2"},
+    {"id":"H","expr":"1"},
+    {"id":"h","expr":"0.06"}
+  ],
+  "parametres": [
+    {"id":"lambda","symbole":"λ","nom":"Coefficient de frottement fluide","unite":"kg/s","min":0,"max":30,"pas":0.5,"defaut":1,"redemarre":false,"utilise":"lam"},
+    {"id":"ecart","symbole":"x0","nom":"Écart initial vers le bas","unite":"cm","min":1,"max":8,"pas":0.5,"defaut":5,"redemarre":true},
+    {"id":"m","symbole":"m","nom":"Masse","unite":"kg","min":0.1,"max":1,"pas":0.05,"defaut":0.5,"redemarre":true},
+    {"id":"k","symbole":"k","nom":"Raideur du ressort","unite":"N/m","min":20,"max":100,"pas":5,"defaut":50,"redemarre":true}
+  ],
+  "options": [
+    {"id":"critique","nom":"Amortissement critique (remplace le réglage de λ)","defaut":false,"redemarre":true},
+    {"id":"reperes","nom":"Repères : longueur à vide et équilibre","defaut":true}
+  ],
+  "etat": [
+    {"id":"z","depart":"m*g/k+ecart/100","derivee":"v"},
+    {"id":"v","depart":"0","derivee":"g-(k/m)*z-(lam/m)*v"}
+  ],
+  "intermediaires": [
+    {"id":"lam","expr":"si(critique, 2*sqrt(k*m), lambda)"},
+    {"id":"ybas","expr":"H-l0-z"},
+    {"id":"yc","expr":"ybas-h/2"},
+    {"id":"zeq","expr":"m*g/k"}
+  ],
+  "arrets": [],
+  "mesures": [
+    {"id":"x","symbole":"x","nom":"Écart à l'équilibre (vers le bas)","unite":"cm","decimales":2,"expr":"100*(z-zeq)","equilibre":"0"},
+    {"id":"dl","symbole":"Δl","nom":"Allongement du ressort","unite":"cm","decimales":2,"expr":"100*z","equilibre":null},
+    {"id":"vit","symbole":"v","nom":"Vitesse (positive vers le bas)","unite":"m/s","decimales":3,"expr":"v","equilibre":"0"},
+    {"id":"T","symbole":"T","nom":"Force du ressort (positive vers le haut)","unite":"N","decimales":2,"expr":"k*z","equilibre":null},
+    {"id":"Em","symbole":"Em","nom":"Énergie mécanique (nulle à l'équilibre au repos)","unite":"J","decimales":4,"expr":"0.5*m*v^2+0.5*k*z^2-m*g*z+(m*g)^2/(2*k)","equilibre":"0"}
+  ],
+  "courbes": ["x","vit","Em"],
+  "objets": [
+    {"type":"sol","y":"0"},
+    {"type":"support","de":["-0.25","0","0"],"a":["-0.25","H","0"]},
+    {"type":"support","de":["-0.25","H","0"],"a":["0","H","0"]},
+    {"type":"ressort","de":["0","H","0"],"a":["0","ybas","0"],"rayon":"0.025","spires":14},
+    {"type":"bloc","centre":["0","yc","0"],"taille":["0.08","h","0.08"],"couleur":"#b8963e","nom":"m"},
+    {"type":"repere","de":["-0.12","H-l0","0"],"a":["-0.12+0.24*reperes","H-l0","0"]},
+    {"type":"repere","de":["-0.12","H-l0-zeq","0"],"a":["-0.12+0.24*reperes","H-l0-zeq","0"]}
+  ],
+  "vecteurs": [
+    {"etiquette":"P","nom":"Poids","couleur":"#2e7d32","origine":["0","yc","0.045"],"composantes":["0","-m*g","0"],"unite":"N"},
+    {"etiquette":"T","nom":"Force de rappel du ressort","couleur":"#1565c0","origine":["0","ybas","0.045"],"composantes":["0","k*z","0"],"unite":"N"},
+    {"etiquette":"f","nom":"Frottement fluide","couleur":"#c62828","origine":["0.05","yc","0"],"composantes":["0","lam*v","0"],"unite":"N"},
+    {"etiquette":"v","nom":"Vitesse","couleur":"#f9a825","origine":["-0.05","yc","0"],"composantes":["0","-v","0"],"unite":"m/s"}
+  ],
+  "vues": [
+    {"nom":"Face","direction":[0,0,-1]},
+    {"nom":"Perspective","direction":[-2,-1,-4]}
+  ],
+  "equations": [
+    "Deuxième loi de Newton : m a = P + T + f, avec f = −λ v",
+    "Axe vertical vers le bas, z = l − l0 : m z'' = m g − k z − λ z'"
+  ],
+  "hypotheses": [
+    "Masse ponctuelle (la taille du bloc sert seulement à l'affichage)",
+    "Ressort idéal, de masse négligeable et de réponse linéaire",
+    "Mouvement uniquement vertical",
+    "Poussée d'Archimède négligée",
+    "Référentiel terrestre galiléen"
+  ],
+  "ajouts": [
+    "g = 9,81 m/s²",
+    "Point d'attache du ressort à 1 m au-dessus du sol",
+    "Bloc de 8 cm de côté et 6 cm de haut",
+    "Plages des réglages, dont λ = 0 pour comparer sans frottement",
+    "Animation ralentie : 1 s d'écran représente 0,3 s"
+  ],
+  "verifications": [
+    {"nom":"Conservation de l'énergie sans frottement","type":"conservation","mesure":"Em","parametres":{"lambda":0},"options":{"critique":false},"duree":10,"tolerance":0.001},
+    {"nom":"Retour après une période propre sans frottement","type":"valeur","mesure":"x","parametres":{"lambda":0},"options":{"critique":false},"instant":0.628319,"attendu":5,"tolerance":0.02},
+    {"nom":"Régime à λ = 1 kg/s après une demi-pseudo-période","type":"valeur","mesure":"x","parametres":{"lambda":1},"options":{"critique":false},"instant":0.315742,"attendu":-3.646,"tolerance":0.02},
+    {"nom":"Régime critique à 0,2 s","type":"valeur","mesure":"x","parametres":{},"options":{"critique":true},"instant":0.2,"attendu":2.03,"tolerance":0.02},
+    {"nom":"Allongement à l'équilibre, une fois le mouvement amorti","type":"valeur","mesure":"dl","parametres":{},"options":{"critique":true},"instant":2,"attendu":9.81,"tolerance":0.01},
+    {"nom":"Régime à λ = 25 kg/s à 0,5 s","type":"valeur","mesure":"x","parametres":{"lambda":25},"options":{"critique":false},"instant":0.5,"attendu":1.841,"tolerance":0.02}
+  ]
+}

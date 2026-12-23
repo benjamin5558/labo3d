@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "titre": "Bille sur une table, reliée par un fil à une boîte de sable",
+  "chapitre": "Gravitation et forces centrales",
+  "motsCles": ["force centrale","moment cinétique","trou au centre de la table","orbite circulaire"],
+  "enonce": "Une bille de masse m glisse sans frottement sur une table horizontale. Elle est reliée par un fil inextensible, passant par un œillet O, à une boîte de masse M suspendue sous la table. La bille décrit un cercle de rayon r0. On verse lentement une masse ΔM de sable dans la boîte. Étudier le mouvement de la bille.",
+  "secondesReelles": 1,
+  "constantes": [
+    {"id":"g","expr":"9.81"},
+    {"id":"R","expr":"0.115"}
+  ],
+  "parametres": [
+    {"id":"m","symbole":"m","nom":"Masse de la bille","unite":"kg","min":0.1,"max":2,"pas":0.05,"defaut":0.5,"redemarre":true},
+    {"id":"M","symbole":"M","nom":"Masse de la boîte","unite":"kg","min":0.5,"max":3,"pas":0.1,"defaut":1,"redemarre":true},
+    {"id":"dM","symbole":"ΔM","nom":"Sable ajouté","unite":"kg","min":0,"max":3,"pas":0.05,"defaut":0,"redemarre":false},
+    {"id":"r0","symbole":"r₀","nom":"Rayon initial","unite":"m","min":0.6,"max":1.2,"pas":0.05,"defaut":1,"redemarre":true}
+  ],
+  "options": [
+    {"id":"frottement","nom":"Amortissement radial","defaut":true},
+    {"id":"vecteurs","nom":"Vecteurs","defaut":true}
+  ],
+  "etat": [
+    {"id":"r","depart":"r0","derivee":"vr"},
+    {"id":"vr","depart":"0","derivee":"acc"},
+    {"id":"theta","depart":"0.35","derivee":"omega"},
+    {"id":"omega","depart":"sqrt(M*g/(m*r0))","derivee":"-2*vr*omega/r"}
+  ],
+  "intermediaires": [
+    {"id":"acc","expr":"(m*r*omega^2 - (M+dM)*g - 4.8*frottement*vr)/(m+M+dM)"},
+    {"id":"Tf","expr":"(M+dM)*(g+acc)"},
+    {"id":"req","expr":"r0*(M/(M+dM))^(1/3)"},
+    {"id":"xb","expr":"r*cos(theta)"},
+    {"id":"zb","expr":"-r*sin(theta)"},
+    {"id":"vx","expr":"vr*cos(theta) - r*omega*sin(theta)"},
+    {"id":"vz","expr":"-vr*sin(theta) - r*omega*cos(theta)"},
+    {"id":"haut","expr":"r - 2.38"},
+    {"id":"attache","expr":"haut + 0.34"}
+  ],
+  "arrets": [
+    {"si":"r < 0.2","message":"La bille touche l'œillet."},
+    {"si":"r > 1.45","message":"La bille atteint le bord de la table."}
+  ],
+  "mesures": [
+    {"id":"r","symbole":"r","nom":"Rayon","unite":"m","decimales":3,"expr":"r","equilibre":"req"},
+    {"id":"omega","symbole":"ω","nom":"Vitesse angulaire","unite":"rad/s","decimales":2,"expr":"omega","equilibre":"sqrt(M*g/(m*r0))*(r0/req)^2"},
+    {"id":"T","symbole":"T","nom":"Tension du fil","unite":"N","decimales":2,"expr":"Tf","equilibre":"(M+dM)*g"},
+    {"id":"L","symbole":"L","nom":"Moment cinétique en O","unite":"kg·m²/s","decimales":3,"expr":"m*r^2*omega","equilibre":"m*r0^2*sqrt(M*g/(m*r0))"},
+    {"id":"E","symbole":"E","nom":"Énergie mécanique","unite":"J","decimales":3,"expr":"0.5*(m+M+dM)*vr^2 + 0.5*m*r^2*omega^2 + (M+dM)*g*r","equilibre":null}
+  ],
+  "courbes": ["r","omega"],
+  "objets": [
+    {"type":"sol","y":"-2.42"},
+    {"type":"bloc","centre":["0","-0.0425","0"],"taille":["3.15","0.085","3.15"],"couleur":"#cfe8e0","nom":""},
+    {"type":"support","de":["-1.4","-2.42","-1.4"],"a":["-1.4","-0.085","-1.4"]},
+    {"type":"support","de":["1.4","-2.42","-1.4"],"a":["1.4","-0.085","-1.4"]},
+    {"type":"support","de":["-1.4","-2.42","1.4"],"a":["-1.4","-0.085","1.4"]},
+    {"type":"support","de":["1.4","-2.42","1.4"],"a":["1.4","-0.085","1.4"]},
+    {"type":"cylindre","centre":["0","-0.0425","0"],"rayon":"0.11","longueur":"0.1","axe":["0","1","0"],"couleur":"#d4af37","nom":"O"},
+    {"type":"bille","centre":["xb","R","zb"],"rayon":"R","couleur":"#b8c0cc","nom":"m"},
+    {"type":"fil","de":["0","0.015","0"],"a":["xb - 0.9*R*cos(theta)","0.65*R","zb + 0.9*R*sin(theta)"]},
+    {"type":"fil","de":["0","0.015","0"],"a":["0","attache","0"]},
+    {"type":"fil","de":["0","attache","0"],"a":["-0.37","haut - 0.02","-0.37"]},
+    {"type":"fil","de":["0","attache","0"],"a":["0.37","haut - 0.02","-0.37"]},
+    {"type":"fil","de":["0","attache","0"],"a":["-0.37","haut - 0.02","0.37"]},
+    {"type":"fil","de":["0","attache","0"],"a":["0.37","haut - 0.02","0.37"]},
+    {"type":"bloc","centre":["0","haut - 0.12","0"],"taille":["0.86","0.24","0.86"],"remplissage":"dM/3","couleur":"#c9a06a","nom":"M"},
+    {"type":"reservoir","centre":["0.18","-0.6","-0.14"],"debit":"0"},
+    {"type":"support","de":["0.56","-2.42","-0.34"],"a":["0.56","-0.56","-0.34"]},
+    {"type":"support","de":["0.56","-0.56","-0.34"],"a":["0.18","-0.56","-0.14"]},
+    {"type":"trajectoire","point":["xb","R","zb"],"duree":2}
+  ],
+  "vecteurs": [
+    {"etiquette":"T'","nom":"tension du fil sur la bille","couleur":"#e11d48","origine":["xb","R","zb"],"composantes":["-Tf*cos(theta)","0","Tf*sin(theta)"],"unite":"N"},
+    {"etiquette":"v","nom":"vitesse de la bille","couleur":"#0284c7","origine":["xb","R","zb"],"composantes":["vx","0","vz"],"unite":"m/s"},
+    {"etiquette":"L","nom":"moment cinétique en O","couleur":"#d97706","origine":["0","0.02","0"],"composantes":["0","m*r^2*omega","0"],"unite":"kg·m²/s"},
+    {"etiquette":"T","nom":"tension du fil sur la boîte","couleur":"#be123c","origine":["0","attache","0"],"composantes":["0","Tf","0"],"unite":"N"},
+    {"etiquette":"(M+ΔM)g","nom":"poids de la boîte et du sable","couleur":"#b45309","origine":["0","haut - 0.12","0"],"composantes":["0","-(M+dM)*g","0"],"unite":"N"}
+  ],
+  "vues": [
+    {"nom":"Perspective","direction":[-1.8,-2.3,-5]},
+    {"nom":"Face","direction":[0,0,-1]},
+    {"nom":"Dessus","direction":[0,-1,0]}
+  ],
+  "equations": [
+    "Bille, projection radiale : m (r'' − r θ'²) = −T",
+    "Bille, projection orthoradiale : r θ'' + 2 r' θ' = 0, soit L = m r² θ' constant",
+    "Boîte et sable : (M+ΔM) r'' = T − (M+ΔM) g − γ r'",
+    "D'où (m+M+ΔM) r'' = m r θ'² − (M+ΔM) g − γ r'",
+    "Équilibre : r = r₀ (M/(M+ΔM))^(1/3), T = (M+ΔM) g"
+  ],
+  "hypotheses": [
+    "Fil inextensible et sans masse",
+    "Bille ponctuelle qui glisse sans frottement tangentiel",
+    "Sable arrivant à la vitesse de la boîte",
+    "Frottement radial ajouté pour amortir (absent de l’énoncé) : la case « Amortissement radial » l’enlève"
+  ],
+  "ajouts": [
+    "g = 9,81 m/s²",
+    "Dimensions de l'appareil : table de 3,15 m, fil de 2,38 m, boîte de 0,86 m sur 0,24 m",
+    "Coefficient d'amortissement γ = 4,8 N·s/m"
+  ],
+  "verifications": [
+    {"nom":"Conservation du moment cinétique","type":"conservation","mesure":"L","parametres":{"dM":1.5},"options":{"frottement":false},"duree":20,"tolerance":0.001},
+    {"nom":"Conservation de l'énergie sans frottement","type":"conservation","mesure":"E","parametres":{"dM":1.5},"options":{"frottement":false},"duree":20,"tolerance":0.001},
+    {"nom":"Rayon d'équilibre avec 3 kg de sable","type":"valeur","mesure":"r","parametres":{"dM":3},"options":{},"instant":20,"attendu":0.63,"tolerance":0.001},
+    {"nom":"Vitesse angulaire d'équilibre","type":"valeur","mesure":"omega","parametres":{"dM":3},"options":{},"instant":20,"attendu":11.16,"tolerance":0.03},
+    {"nom":"Tension d'équilibre","type":"valeur","mesure":"T","parametres":{"dM":3},"options":{},"instant":20,"attendu":39.24,"tolerance":0.05}
+  ]
+}

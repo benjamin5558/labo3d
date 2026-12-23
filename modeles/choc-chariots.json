@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "titre": "Choc de deux chariots, élastique ou avec accrochage",
+  "chapitre": "Chocs",
+  "motsCles": ["collision","choc élastique","choc mou","quantité de mouvement","énergie cinétique perdue"],
+  "enonce": "Sur un rail à coussin d'air horizontal, un chariot A de masse m1 = 0,40 kg se déplace à v1 = 1,5 m/s vers un chariot B de masse m2 = 0,20 kg immobile.\n1) Le choc est parfaitement élastique : trouver les vitesses des deux chariots après le choc.\n2) Les chariots restent accrochés après le choc : trouver leur vitesse commune et l'énergie cinétique perdue.",
+  "secondesReelles": 0.25,
+  "constantes": [
+    {"id":"H","expr":"0.3"},
+    {"id":"Lc","expr":"0.3"},
+    {"id":"hc","expr":"0.14"},
+    {"id":"xfin","expr":"1.4"}
+  ],
+  "parametres": [
+    {"id":"m1","symbole":"m1","nom":"Masse du chariot A","unite":"kg","min":0.1,"max":1,"pas":0.05,"defaut":0.4,"redemarre":true},
+    {"id":"m2","symbole":"m2","nom":"Masse du chariot B","unite":"kg","min":0.1,"max":1,"pas":0.05,"defaut":0.2,"redemarre":true},
+    {"id":"v1","symbole":"v1","nom":"Vitesse initiale de A","unite":"m/s","min":0.5,"max":2.5,"pas":0.1,"defaut":1.5,"redemarre":true}
+  ],
+  "options": [
+    {"id":"colle","nom":"Les chariots restent accrochés (sinon choc élastique)","defaut":false,"redemarre":true}
+  ],
+  "etat": [
+    {"id":"xA","depart":"-1","derivee":"vA"},
+    {"id":"xB","depart":"0","derivee":"vB"},
+    {"id":"vA","depart":"v1","derivee":"0"},
+    {"id":"vB","depart":"0","derivee":"0"},
+    {"id":"choc","depart":"0","derivee":"0"}
+  ],
+  "intermediaires": [
+    {"id":"yc","expr":"H+hc/2"}
+  ],
+  "arrets": [
+    {"si":"xB+Lc/2>=xfin","message":"Le chariot B atteint le bout du rail."},
+    {"si":"xA-Lc/2<=0-xfin","message":"Le chariot A atteint le bout du rail."}
+  ],
+  "evenements": [
+    {"nom":"choc","si":"(xB-xA<=Lc)*(vA>vB)","effets":{"xB":"xA+Lc","vA":"si(colle,(m1*vA+m2*vB)/(m1+m2),((m1-m2)*vA+2*m2*vB)/(m1+m2))","vB":"si(colle,(m1*vA+m2*vB)/(m1+m2),((m2-m1)*vB+2*m1*vA)/(m1+m2))","choc":"1"}}
+  ],
+  "mesures": [
+    {"id":"vitA","symbole":"vA","nom":"Vitesse de A (selon x)","unite":"m/s","decimales":2,"expr":"vA","equilibre":null},
+    {"id":"vitB","symbole":"vB","nom":"Vitesse de B (selon x)","unite":"m/s","decimales":2,"expr":"vB","equilibre":null},
+    {"id":"p","symbole":"p","nom":"Quantité de mouvement totale","unite":"kg·m/s","decimales":3,"expr":"m1*vA+m2*vB","equilibre":null},
+    {"id":"Ec","symbole":"Ec","nom":"Énergie cinétique totale","unite":"J","decimales":3,"expr":"0.5*m1*vA^2+0.5*m2*vB^2","equilibre":null}
+  ],
+  "courbes": ["vitA","vitB","p","Ec"],
+  "objets": [
+    {"type":"sol","y":"0"},
+    {"type":"bloc","centre":["0","H-0.02","0"],"taille":["2*xfin","0.04","0.16"],"couleur":"#b8bec6","nom":""},
+    {"type":"support","de":["-1.3","0","0"],"a":["-1.3","H-0.04","0"]},
+    {"type":"support","de":["1.3","0","0"],"a":["1.3","H-0.04","0"]},
+    {"type":"bloc","centre":["xA","yc","0"],"taille":["Lc","hc","0.2"],"couleur":"#d9534f","nom":"A"},
+    {"type":"bloc","centre":["xB","yc","0"],"taille":["Lc","hc","0.2"],"couleur":"#3b7dd8","nom":"B"}
+  ],
+  "vecteurs": [
+    {"etiquette":"vA","nom":"Vitesse de A","couleur":"#e67e22","origine":["xA","H+hc+0.04","0"],"composantes":["vA","0","0"],"unite":"m/s"},
+    {"etiquette":"vB","nom":"Vitesse de B","couleur":"#2e7d32","origine":["xB","H+hc+0.12","0"],"composantes":["vB","0","0"],"unite":"m/s"}
+  ],
+  "vues": [
+    {"nom":"Face","direction":[0,0,-1]},
+    {"nom":"Perspective","direction":[-2,-1.5,-4]}
+  ],
+  "equations": [
+    "Hors choc : m1 dvA/dt = 0 et m2 dvB/dt = 0 (poids compensé par le coussin d'air)",
+    "Au choc : m1 vA + m2 vB = m1 vA' + m2 vB'",
+    "Choc élastique : ½m1 vA² + ½m2 vB² = ½m1 vA'² + ½m2 vB'²",
+    "Chariots accrochés : vA' = vB'",
+    "dxA/dt = vA et dxB/dt = vB"
+  ],
+  "hypotheses": [
+    "Rail horizontal, frottements et résistance de l'air négligés",
+    "Choc instantané et dans l'axe du rail",
+    "Chariots en translation, système {A + B} isolé horizontalement"
+  ],
+  "ajouts": [
+    "Chariots de 30 cm de long et 14 cm de haut",
+    "Rail de 2,8 m, à 30 cm au-dessus du sol",
+    "Au départ, les centres des chariots sont distants de 1 m"
+  ],
+  "verifications": [
+    {"nom":"Quantité de mouvement conservée, choc élastique","type":"conservation","mesure":"p","parametres":{},"options":{"colle":false},"duree":1,"tolerance":0.001},
+    {"nom":"Quantité de mouvement conservée, chariots accrochés","type":"conservation","mesure":"p","parametres":{},"options":{"colle":true},"duree":1.6,"tolerance":0.001},
+    {"nom":"Énergie cinétique conservée, choc élastique","type":"conservation","mesure":"Ec","parametres":{},"options":{"colle":false},"duree":1,"tolerance":0.001},
+    {"nom":"Vitesse de B après le choc élastique","type":"valeur","mesure":"vitB","parametres":{},"options":{"colle":false},"instant":0.9,"attendu":2,"tolerance":0.001},
+    {"nom":"Vitesse de A après accrochage","type":"valeur","mesure":"vitA","parametres":{},"options":{"colle":true},"instant":0.9,"attendu":1,"tolerance":0.001}
+  ]
+}

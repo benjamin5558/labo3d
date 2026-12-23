@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "titre": "Deux solides reliés par une poulie en haut d’un plan incliné",
+  "chapitre": "Lois de Newton",
+  "motsCles": ["tension du fil","poulie","plan incliné","frottement","deux masses reliées"],
+  "enonce": "Un solide S1 de masse m1 = 2 kg peut glisser sur un plan incliné d'un angle α = 30° par rapport à l'horizontale. Il est relié par un fil inextensible, passant sur une poulie de masse négligeable placée au sommet du plan, à un solide S2 de masse m2 = 1,5 kg qui pend verticalement. Le coefficient de frottement dynamique entre S1 et le plan est μ = 0,1. Le système est abandonné sans vitesse initiale. Déterminer l'accélération des solides et la tension du fil.",
+  "secondesReelles": 1,
+  "constantes": [
+    {"id":"g","expr":"9.81"},
+    {"id":"L","expr":"2.5"},
+    {"id":"xb","expr":"-1.2"},
+    {"id":"yb","expr":"2"},
+    {"id":"s0","expr":"1.2"},
+    {"id":"course","expr":"0.9"},
+    {"id":"ell","expr":"1.15"},
+    {"id":"r","expr":"0.1"},
+    {"id":"lon","expr":"0.3"},
+    {"id":"h","expr":"0.2"},
+    {"id":"c2","expr":"0.24"}
+  ],
+  "parametres": [
+    {"id":"m1","symbole":"m1","nom":"Masse de S1","unite":"kg","min":0.5,"max":5,"pas":0.1,"defaut":2,"redemarre":true},
+    {"id":"m2","symbole":"m2","nom":"Masse de S2","unite":"kg","min":0.2,"max":5,"pas":0.1,"defaut":1.5,"redemarre":true},
+    {"id":"angle","symbole":"α","nom":"Inclinaison du plan","unite":"°","min":10,"max":60,"pas":1,"defaut":30,"redemarre":true},
+    {"id":"mu","symbole":"μ","nom":"Coefficient de frottement","unite":"","min":0,"max":0.8,"pas":0.01,"defaut":0.1,"redemarre":true}
+  ],
+  "options": [],
+  "etat": [
+    {"id":"s","depart":"0","derivee":"v"},
+    {"id":"v","depart":"0","derivee":"acc"}
+  ],
+  "intermediaires": [
+    {"id":"al","expr":"angle*pi/180"},
+    {"id":"ux","expr":"cos(al)"},
+    {"id":"uy","expr":"sin(al)"},
+    {"id":"Fm","expr":"m2*g - m1*g*sin(al)"},
+    {"id":"fmax","expr":"mu*m1*g*cos(al)"},
+    {"id":"fr","expr":"si(abs(v)>0.000001, signe(v)*fmax, si(abs(Fm)>fmax, signe(Fm)*fmax, Fm))"},
+    {"id":"acc","expr":"(Fm - fr)/(m1+m2)"},
+    {"id":"Tf","expr":"m2*(g-acc)"},
+    {"id":"x1","expr":"xb + (s0+s)*ux - h/2*uy"},
+    {"id":"y1","expr":"yb + (s0+s)*uy + h/2*ux"},
+    {"id":"xt","expr":"xb + L*ux"},
+    {"id":"yt","expr":"yb + L*uy"},
+    {"id":"cx","expr":"xt + r*ux"},
+    {"id":"cy","expr":"yt + r*uy"},
+    {"id":"x2","expr":"cx + r"},
+    {"id":"y2","expr":"cy - ell - s"}
+  ],
+  "arrets": [
+    {"si":"abs(s)>=course","message":"Fin de la course étudiée : le mouvement est arrêté."}
+  ],
+  "mesures": [
+    {"id":"a","symbole":"a","nom":"Accélération (positive si S1 monte)","unite":"m/s²","decimales":3,"expr":"acc","equilibre":null},
+    {"id":"T","symbole":"T","nom":"Tension du fil","unite":"N","decimales":2,"expr":"Tf","equilibre":null},
+    {"id":"vit","symbole":"v","nom":"Vitesse des solides","unite":"m/s","decimales":3,"expr":"v","equilibre":null},
+    {"id":"dep","symbole":"x","nom":"Déplacement de S1 le long du plan","unite":"m","decimales":3,"expr":"s","equilibre":null},
+    {"id":"Em","symbole":"Em","nom":"Énergie mécanique","unite":"J","decimales":3,"expr":"0.5*(m1+m2)*v^2 + m1*g*y1 + m2*g*y2","equilibre":null}
+  ],
+  "courbes": ["vit","dep","Em"],
+  "objets": [
+    {"type":"sol","y":"0"},
+    {"type":"plan_incline","bas":["xb","yb","0"],"angle":"al","longueur":"L","largeur":"0.6"},
+    {"type":"support","de":["xb","0","0"],"a":["xb","yb","0"]},
+    {"type":"support","de":["xt","0","-0.3"],"a":["xt","yt","-0.3"]},
+    {"type":"bloc","centre":["x1","y1","0"],"taille":["lon","h","0.3"],"rotationZ":"al","couleur":"#3b82f6","nom":"S1"},
+    {"type":"poulie","centre":["cx","cy","0"],"rayon":"r","rotation":"-s/r"},
+    {"type":"support","de":["xt","yt","0"],"a":["cx","cy","0"]},
+    {"type":"fil","de":["x1 + lon/2*ux","y1 + lon/2*uy","0"],"a":["cx - r*uy","cy + r*ux","0"]},
+    {"type":"fil","de":["x2","cy","0"],"a":["x2","y2 + c2/2","0"]},
+    {"type":"bloc","centre":["x2","y2","0"],"taille":["c2","c2","c2"],"couleur":"#f59e0b","nom":"S2"}
+  ],
+  "vecteurs": [
+    {"etiquette":"P1","nom":"poids de S1","couleur":"#ef4444","origine":["x1","y1","0"],"composantes":["0","-m1*g","0"],"unite":"N"},
+    {"etiquette":"N","nom":"réaction normale du plan","couleur":"#22c55e","origine":["x1","y1","0"],"composantes":["-m1*g*cos(al)*uy","m1*g*cos(al)*ux","0"],"unite":"N"},
+    {"etiquette":"f","nom":"force de frottement","couleur":"#a855f7","origine":["x1 + h/2*uy","y1 - h/2*ux","0"],"composantes":["-fr*ux","-fr*uy","0"],"unite":"N"},
+    {"etiquette":"T1","nom":"tension du fil sur S1","couleur":"#111827","origine":["x1","y1","0"],"composantes":["Tf*ux","Tf*uy","0"],"unite":"N"},
+    {"etiquette":"P2","nom":"poids de S2","couleur":"#ef4444","origine":["x2","y2","0"],"composantes":["0","-m2*g","0"],"unite":"N"},
+    {"etiquette":"T2","nom":"tension du fil sur S2","couleur":"#111827","origine":["x2","y2","0"],"composantes":["0","Tf","0"],"unite":"N"}
+  ],
+  "vues": [
+    {"nom":"Face","direction":[0,-0.03,-1]},
+    {"nom":"Perspective","direction":[-3.3,-1.8,-4.5]}
+  ],
+  "equations": [
+    "S1 (axe du plan, vers le haut) : m1·a = T − m1·g·sin α − f",
+    "S1 (axe normal au plan) : N = m1·g·cos α",
+    "Frottement pendant le glissement : f = μ·N, opposé à la vitesse",
+    "S2 (axe vertical, vers le bas) : m2·a = m2·g − T"
+  ],
+  "hypotheses": [
+    "Fil inextensible et de masse négligeable : les deux solides ont la même accélération en norme.",
+    "Poulie de masse négligeable et sans frottement : la tension est la même des deux côtés.",
+    "Solides traités comme des points matériels, air négligé.",
+    "Référentiel terrestre supposé galiléen."
+  ],
+  "ajouts": [
+    "g = 9,81 m/s².",
+    "Coefficient de frottement statique pris égal à μ.",
+    "Dimensions de la scène : plan de 2,5 m, base à 2 m du sol, poulie de rayon 10 cm.",
+    "S1 part à 1,2 m du bas du plan ; l'animation s'arrête après un déplacement de 0,9 m."
+  ],
+  "verifications": [
+    {"nom":"Conservation de l'énergie mécanique sans frottement","type":"conservation","mesure":"Em","parametres":{"mu":0},"options":{},"duree":1,"tolerance":0.001},
+    {"nom":"Accélération avec les valeurs du modèle (2 kg, 1,5 kg, 30°, μ = 0,1)","type":"valeur","mesure":"a","parametres":{},"options":{},"instant":0.5,"attendu":0.916,"tolerance":0.002},
+    {"nom":"Tension du fil avec les valeurs du modèle (2 kg, 1,5 kg, 30°, μ = 0,1)","type":"valeur","mesure":"T","parametres":{},"options":{},"instant":0.5,"attendu":13.341,"tolerance":0.01},
+    {"nom":"Déplacement après 1 s (mouvement uniformément accéléré)","type":"valeur","mesure":"dep","parametres":{},"options":{},"instant":1,"attendu":0.458,"tolerance":0.003}
+  ]
+}

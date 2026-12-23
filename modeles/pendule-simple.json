@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "titre": "Pendule simple",
+  "chapitre": "Oscillateurs",
+  "motsCles": ["pendule","oscillations","tension du fil","petits angles","période","amortissement"],
+  "enonce": "Un pendule simple est constitué d'une masse ponctuelle m = 200 g suspendue à un fil inextensible de longueur l = 80 cm. On l'écarte de sa position d'équilibre d'un angle θ0 = 40° et on le lâche sans vitesse initiale. 1) Établir l'équation différentielle du mouvement. 2) Déterminer la tension du fil lors du passage par la position d'équilibre.",
+  "secondesReelles": 1,
+  "constantes": [
+    {"id":"g","expr":"9.81"},
+    {"id":"H","expr":"1.3"}
+  ],
+  "parametres": [
+    {"id":"theta0","symbole":"θ0","nom":"Angle initial","unite":"°","min":5,"max":85,"pas":1,"defaut":40,"redemarre":true},
+    {"id":"l","symbole":"l","nom":"Longueur du fil","unite":"m","min":0.3,"max":1.2,"pas":0.05,"defaut":0.8,"redemarre":true},
+    {"id":"m","symbole":"m","nom":"Masse","unite":"kg","min":0.05,"max":1,"pas":0.05,"defaut":0.2,"redemarre":true},
+    {"id":"k","symbole":"k","nom":"Coefficient d'amortissement","unite":"1/s","min":0,"max":1,"pas":0.05,"defaut":0,"redemarre":false}
+  ],
+  "options": [
+    {"id":"trace","nom":"Repère de la verticale","defaut":true}
+  ],
+  "etat": [
+    {"id":"theta","depart":"theta0*pi/180","derivee":"omega"},
+    {"id":"omega","depart":"0","derivee":"-(g/l)*sin(theta)-k*omega"}
+  ],
+  "intermediaires": [
+    {"id":"xm","expr":"l*sin(theta)"},
+    {"id":"ym","expr":"H-l*cos(theta)"},
+    {"id":"vx","expr":"l*omega*cos(theta)"},
+    {"id":"vy","expr":"l*omega*sin(theta)"},
+    {"id":"tension","expr":"m*(g*cos(theta)+l*omega^2)"}
+  ],
+  "arrets": [],
+  "mesures": [
+    {"id":"angle","symbole":"θ","nom":"Angle avec la verticale","unite":"°","decimales":1,"expr":"theta*180/pi","equilibre":"0"},
+    {"id":"vitesse","symbole":"v","nom":"Vitesse","unite":"m/s","decimales":2,"expr":"sqrt(vx^2+vy^2)","equilibre":"0"},
+    {"id":"T","symbole":"T","nom":"Tension du fil","unite":"N","decimales":2,"expr":"tension","equilibre":"m*g"},
+    {"id":"Em","symbole":"Em","nom":"Énergie mécanique","unite":"J","decimales":4,"expr":"0.5*m*(vx^2+vy^2)+m*g*(ym-(H-l))","equilibre":"0"}
+  ],
+  "courbes": ["angle","T","vitesse"],
+  "objets": [
+    {"type":"sol","y":"0"},
+    {"type":"support","de":["-0.25","0","-0.1"],"a":["-0.25","H","-0.1"]},
+    {"type":"support","de":["-0.25","H","-0.1"],"a":["0","H","0"]},
+    {"type":"fil","de":["0","H","0"],"a":["xm","ym","0"]},
+    {"type":"bille","centre":["xm","ym","0"],"rayon":"0.04","couleur":"#d9534f","nom":"m"},
+    {"type":"repere","de":["0","H","0"],"a":["0","H-(l+0.08)*trace","0"]},
+    {"type":"trajectoire","point":["xm","ym","0"],"duree":2}
+  ],
+  "vecteurs": [
+    {"etiquette":"P","nom":"Poids","couleur":"#2e7d32","origine":["xm","ym","0"],"composantes":["0","-m*g","0"],"unite":"N"},
+    {"etiquette":"T","nom":"Tension du fil","couleur":"#1565c0","origine":["xm","ym","0"],"composantes":["-tension*sin(theta)","tension*cos(theta)","0"],"unite":"N"},
+    {"etiquette":"v","nom":"Vitesse","couleur":"#f9a825","origine":["xm","ym","0"],"composantes":["vx","vy","0"],"unite":"m/s"}
+  ],
+  "vues": [
+    {"nom":"Face","direction":[0,0,-1]},
+    {"nom":"Perspective","direction":[-4.5,-1.5,-5.5]}
+  ],
+  "equations": [
+    "Deuxième loi de Newton : m a = P + T",
+    "Projection orthoradiale : l θ'' = −g sin θ − k l θ'",
+    "Projection radiale : T = m (g cos θ + l θ'²)"
+  ],
+  "hypotheses": [
+    "Masse ponctuelle (la taille de la bille sert seulement à l'affichage)",
+    "Fil inextensible, de masse négligeable, qui reste tendu",
+    "Référentiel terrestre supposé galiléen",
+    "Grandes oscillations : aucune approximation des petits angles"
+  ],
+  "ajouts": [
+    "g = 9,81 m/s²",
+    "Point de suspension placé à 1,30 m au-dessus du sol",
+    "Rayon d'affichage de la bille : 4 cm",
+    "Amortissement réglable k, nul par défaut"
+  ],
+  "verifications": [
+    {"nom":"Conservation de l'énergie mécanique sans frottement","type":"conservation","mesure":"Em","parametres":{"k":0},"options":{},"duree":20,"tolerance":0.001},
+    {"nom":"Passage à la verticale au quart de la période","type":"valeur","mesure":"angle","parametres":{},"options":{},"instant":0.4626,"attendu":0,"tolerance":0.3},
+    {"nom":"Tension au passage par la position d'équilibre","type":"valeur","mesure":"T","parametres":{},"options":{},"instant":0.4626,"attendu":2.88,"tolerance":0.01}
+  ]
+}

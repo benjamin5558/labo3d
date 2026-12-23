@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "titre": "Bloc sur une table et masse suspendue",
+  "chapitre": "Lois de Newton",
+  "motsCles": ["tension du fil","poulie","deux masses reliées","accélération du système"],
+  "enonce": "Sur une table horizontale sans frottement, un bloc de 3 kg est relié par un fil léger à une masse suspendue de 2 kg. Le fil passe sur une poulie fixée au bord de la table.\n1) Représenter les forces qui s'exercent sur chaque corps.\n2) Quelle est l'accélération de l'ensemble ?\n3) Calculer la tension du fil et la comparer au poids de la masse suspendue.",
+  "secondesReelles": 0.1,
+  "constantes": [
+    {"id":"g","expr":"9.81"},
+    {"id":"H","expr":"1.2"},
+    {"id":"b","expr":"0.25"},
+    {"id":"r","expr":"0.07"},
+    {"id":"xp","expr":"0.08"},
+    {"id":"D","expr":"1.1"},
+    {"id":"hm","expr":"0.2"}
+  ],
+  "parametres": [
+    {"id":"M","symbole":"M","nom":"Masse du bloc sur la table","unite":"kg","min":1,"max":6,"pas":0.5,"defaut":3,"redemarre":true},
+    {"id":"m","symbole":"m","nom":"Masse suspendue","unite":"kg","min":0.5,"max":4,"pas":0.5,"defaut":2,"redemarre":true},
+    {"id":"h0","symbole":"h","nom":"Hauteur de départ de la masse","unite":"m","min":0.3,"max":0.9,"pas":0.05,"defaut":0.8,"redemarre":true}
+  ],
+  "options": [
+    {"id":"tenu","nom":"Retenir le bloc (système immobile)","defaut":false,"redemarre":true}
+  ],
+  "etat": [
+    {"id":"s","depart":"0","derivee":"v*(1-tenu)"},
+    {"id":"v","depart":"0","derivee":"(1-tenu)*m*g/(M+m)"}
+  ],
+  "intermediaires": [
+    {"id":"acc","expr":"(1-tenu)*m*g/(M+m)"},
+    {"id":"tension","expr":"m*(g-acc)"},
+    {"id":"vit","expr":"v*(1-tenu)"},
+    {"id":"xB","expr":"-D-b/2+s"},
+    {"id":"yB","expr":"H+b/2"},
+    {"id":"xm","expr":"xp+r"},
+    {"id":"ym","expr":"h0-s+hm/2"},
+    {"id":"yp","expr":"yB-r"}
+  ],
+  "arrets": [
+    {"si":"s>=h0","message":"La masse suspendue touche le sol : fin du mouvement étudié."}
+  ],
+  "mesures": [
+    {"id":"a","symbole":"a","nom":"Accélération du système","unite":"m/s²","decimales":2,"expr":"acc","equilibre":null},
+    {"id":"T","symbole":"T","nom":"Tension du fil","unite":"N","decimales":2,"expr":"tension","equilibre":null},
+    {"id":"Pm","symbole":"mg","nom":"Poids de la masse suspendue","unite":"N","decimales":2,"expr":"m*g","equilibre":null},
+    {"id":"vitesse","symbole":"v","nom":"Vitesse","unite":"m/s","decimales":2,"expr":"vit","equilibre":null},
+    {"id":"d","symbole":"d","nom":"Distance parcourue","unite":"m","decimales":3,"expr":"s","equilibre":null},
+    {"id":"Em","symbole":"Em","nom":"Énergie mécanique","unite":"J","decimales":3,"expr":"0.5*(M+m)*vit^2+m*g*(ym-hm/2)","equilibre":null}
+  ],
+  "courbes": ["vitesse","d","T"],
+  "objets": [
+    {"type":"sol","y":"0"},
+    {"type":"bloc","centre":["-0.8","H-0.03","0"],"taille":["1.6","0.06","0.6"],"couleur":"#8d5a32","nom":""},
+    {"type":"support","de":["-1.55","0","0.25"],"a":["-1.55","H-0.06","0.25"]},
+    {"type":"support","de":["-1.55","0","-0.25"],"a":["-1.55","H-0.06","-0.25"]},
+    {"type":"support","de":["-0.05","0","0.25"],"a":["-0.05","H-0.06","0.25"]},
+    {"type":"support","de":["-0.05","0","-0.25"],"a":["-0.05","H-0.06","-0.25"]},
+    {"type":"support","de":["0","H-0.03","0"],"a":["xp","yp","0"]},
+    {"type":"poulie","centre":["xp","yp","0"],"rayon":"r","rotation":"-s/r"},
+    {"type":"bloc","centre":["xB","yB","0"],"taille":["b","b","b"],"couleur":"#4a78b5","nom":"M"},
+    {"type":"fil","de":["xB+b/2","yB","0"],"a":["xp","yB","0"]},
+    {"type":"fil","de":["xm","yp","0"],"a":["xm","ym+hm/2","0"]},
+    {"type":"bloc","centre":["xm","ym","0"],"taille":["0.16","hm","0.16"],"couleur":"#c9a227","nom":"m"}
+  ],
+  "vecteurs": [
+    {"etiquette":"P1","nom":"Poids du bloc","couleur":"#2e7d32","origine":["xB","yB","0"],"composantes":["0","-M*g","0"],"unite":"N"},
+    {"etiquette":"N","nom":"Réaction normale de la table sur le bloc","couleur":"#8e24aa","origine":["xB","H","0"],"composantes":["0","M*g","0"],"unite":"N"},
+    {"etiquette":"T1","nom":"Tension du fil sur le bloc","couleur":"#1565c0","origine":["xB+b/2","yB","0"],"composantes":["tension","0","0"],"unite":"N"},
+    {"etiquette":"F","nom":"Force qui retient le bloc","couleur":"#6d4c41","origine":["xB-b/2","yB","0"],"composantes":["-tenu*tension","0","0"],"unite":"N"},
+    {"etiquette":"P2","nom":"Poids de la masse suspendue","couleur":"#d32f2f","origine":["xm","ym","0"],"composantes":["0","-m*g","0"],"unite":"N"},
+    {"etiquette":"T2","nom":"Tension du fil sur la masse suspendue","couleur":"#00acc1","origine":["xm","ym+hm/2","0"],"composantes":["0","tension","0"],"unite":"N"},
+    {"etiquette":"v","nom":"Vitesse du bloc","couleur":"#f9a825","origine":["xB","yB+b/2+0.08","0"],"composantes":["vit","0","0"],"unite":"m/s"}
+  ],
+  "vues": [
+    {"nom":"Face","direction":[0,0,-1]},
+    {"nom":"Perspective","direction":[-2,-1,-3]}
+  ],
+  "equations": [
+    "Bloc, axe horizontal : M a = T − F (F = 0 si le bloc est lâché)",
+    "Bloc, axe vertical : N − M g = 0",
+    "Masse suspendue, axe vers le bas : m a = m g − T",
+    "Fil inextensible : même accélération a pour les deux masses",
+    "Bloc retenu : a = 0"
+  ],
+  "hypotheses": [
+    "Table sans frottement",
+    "Fil inextensible et de masse négligeable, qui reste tendu",
+    "Poulie idéale : sans masse ni frottement",
+    "Résistance de l'air négligée",
+    "Étude arrêtée quand la masse suspendue touche le sol"
+  ],
+  "ajouts": [
+    "g = 9,81 m/s²",
+    "Table de 1,20 m de haut et 1,60 m de long",
+    "Départ sans vitesse, masse suspendue à 0,80 m du sol (réglable)",
+    "Dimensions des blocs et de la poulie",
+    "Option pour retenir le bloc, afin de comparer avec le système en mouvement",
+    "Animation au ralenti (10 fois)"
+  ],
+  "verifications": [
+    {"nom":"Conservation de l'énergie mécanique","type":"conservation","mesure":"Em","parametres":{},"options":{"tenu":false},"duree":0.6,"tolerance":0.001},
+    {"nom":"Distance parcourue selon la théorie","type":"valeur","mesure":"d","parametres":{},"options":{"tenu":false},"instant":0.5,"attendu":0.4905,"tolerance":0.001},
+    {"nom":"Tension pendant le mouvement","type":"valeur","mesure":"T","parametres":{},"options":{"tenu":false},"instant":0.3,"attendu":11.772,"tolerance":0.01},
+    {"nom":"Tension quand le bloc est retenu","type":"valeur","mesure":"T","parametres":{},"options":{"tenu":true},"instant":0.3,"attendu":19.62,"tolerance":0.01}
+  ]
+}

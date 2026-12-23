@@ -1,0 +1,237 @@
+/* Version iPhone. Après style.css, dont elle reprend les couleurs et les éléments de la page d'une animation. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; }
+body { margin: 0; background: #f3f5f8; -webkit-tap-highlight-color: rgba(29, 92, 158, .12); }
+button, [role=tab], .retour, .bornes, .legende, .option, .vues, .temps { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* --- Accueil --- */
+.poche {
+  --encre: #1b2530; --gris: #55616e; --trait: #dfe4ea; --accent: #1d5c9e;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 32px) calc(env(safe-area-inset-left) + 16px);
+  color: var(--encre);
+  font: 16px/1.4 -apple-system, system-ui, "Segoe UI", sans-serif;
+}
+.poche *, .poche *::before { box-sizing: border-box; }
+.poche [hidden] { display: none !important; }
+.poche :is(h1, h2, h3, h4, p, ul, ol) { margin: 0; padding: 0; }
+.poche :is(ul, ol) { list-style: none; }
+.poche :is(h1, h2, h3, h4, p, li) { overflow-wrap: anywhere; }
+.poche a { color: inherit; text-decoration: none; }
+.poche :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.poche h2:focus { outline: none; }
+.poche header { min-height: 66px; }
+.poche h1 { font-size: 32px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; }
+.poche h2 { font-size: 20px; font-weight: 700; line-height: 1.25; }
+.poche .aide, .poche .extrait, .poche .vide, .poche footer { color: var(--gris); font-size: 14px; }
+.poche .alerte { color: #a3231b; }
+
+.poche button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #e2e9f1;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+.poche button:active { background: #cddbea; }
+.poche button.principal { background: var(--accent); color: #fff; }
+.poche button.principal:active { background: #164a80; }
+.poche button.danger { background: #a3231b; color: #fff; }
+.poche button.danger:active { background: #82190f; }
+.poche button.discret { padding: 0 8px; background: none; font-weight: 400; }
+.poche button:disabled { opacity: .5; }
+.poche .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+.poche .hors-ligne { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 4px; color: var(--gris); font-size: 14px; font-variant-numeric: tabular-nums; }
+.poche .hors-ligne .pret { color: #2c6b45; }
+.poche .hors-ligne button { margin-top: 6px; font-size: 15px; }
+
+.poche .installer { margin: 14px 0 4px; padding: 16px 16px 6px; border-radius: 14px; background: #fff; }
+.poche .installer h2 { margin-bottom: 8px; font-size: 18px; }
+.poche .installer ol { padding-left: 22px; list-style: decimal; }
+.poche .installer li + li { margin-top: 6px; }
+.poche .installer button { margin-left: -8px; }
+
+.poche .recherche { margin-top: 14px; }
+.poche .recherche label { display: block; margin-bottom: 6px; font-weight: 600; }
+.poche .champ { position: relative; }
+.poche textarea {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 46px 12px 14px;
+  border: 1px solid #aab4bf;
+  border-radius: 12px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  line-height: 22px;
+  resize: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.poche textarea::placeholder { color: #66727f; opacity: 1; }
+.poche textarea:focus-visible { border-color: var(--accent); outline-offset: 0; }
+.poche .effacer { position: absolute; top: 2px; right: 2px; width: 44px; padding: 0; background: none; }
+.poche .effacer::before, .poche .effacer::after { content: ""; position: absolute; top: 21px; left: 15px; width: 14px; height: 2px; border-radius: 1px; background: var(--gris); transform: rotate(45deg); }
+.poche .effacer::after { transform: rotate(-45deg); }
+.poche .trouves { margin-top: 6px; color: var(--gris); font-size: 14px; }
+.poche .trouves:empty { display: none; }
+.poche .rien, .poche .proposition { margin-top: 12px; padding: 16px; border-radius: 14px; background: #fff; }
+.poche .rien .aide { margin-top: 4px; }
+.poche .proposition { background: #e6eff9; }
+.poche .proposition h2 { margin: 2px 0 6px; font-size: 19px; }
+.poche .proposition .type { margin: 8px 0 14px; white-space: pre-line; -webkit-user-select: text; user-select: text; }
+.poche .proposition button { width: 100%; }
+
+.poche main > section:is(.miennes, .modeles) { margin-top: 32px; }
+.poche .entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.poche .entete button { padding: 0 12px; font-size: 15px; }
+.poche .vide { margin-top: 8px; }
+.poche .liste { margin-top: 10px; overflow: hidden; border-radius: 14px; background: #fff; }
+.poche .liste:empty { display: none; }
+.poche .modeles h3 { margin-top: 22px; color: var(--gris); font-size: 15px; font-weight: 600; }
+.poche .modeles h3 + .liste { margin-top: 6px; }
+.poche .modeles div + div > section:first-child h3 { margin-top: 12px; }
+.poche .liste > li { position: relative; display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 10px 14px 10px 10px; }
+.poche .liste > li:active { background: #f3f7fb; }
+.poche .liste > li:not([hidden]) ~ li::before { content: ""; position: absolute; top: 0; right: 0; left: 104px; height: 1px; background: var(--trait); }
+.poche .liste > li > div:not(.vignette) { flex: 1; min-width: 0; }
+.poche .vignette { flex: none; display: grid; place-items: center; width: 80px; height: 54px; overflow: hidden; border-radius: 8px; background: #eceff2; }
+.poche .vignette img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.poche .vignette svg { width: 100%; height: 100%; padding: 8px; fill: none; stroke: #7c8792; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.poche .liste :is(h3, h4) { margin: 0; color: inherit; font-size: 16px; font-weight: 600; line-height: 1.3; }
+.poche .liste :is(h3, h4) a::after { content: ""; position: absolute; inset: 0; }
+.poche .extrait { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.poche .mienne { flex-wrap: nowrap; }
+.poche .mienne > button { position: relative; z-index: 1; flex: none; width: 44px; margin-right: -8px; padding: 0; }
+.poche .mienne > button svg { display: block; width: 22px; height: 22px; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.poche .mienne form { width: 100%; padding: 4px 4px 4px 6px; }
+.poche .bilan { margin-top: 12px; padding: 14px 16px 6px; border-radius: 14px; background: #fff; }
+.poche .bilan > * + * { margin-top: 8px; }
+.poche .bilan ul { font-size: 14px; }
+.poche .bilan li + li { margin-top: 4px; }
+.poche .bilan > button { margin-left: -8px; }
+.poche .import > p { margin-top: 12px; }
+.poche .question { padding-top: 4px; }
+.poche footer { margin-top: 36px; }
+.poche footer p + p { margin-top: 8px; }
+
+@media (min-width: 700px) {
+  .poche .modeles .liste { display: grid; grid-template-columns: 1fr 1fr; }
+}
+
+/* Seulement sur un iOS trop ancien. */
+.trop-ancien { padding: 24px 20px; font: 17px/1.45 -apple-system, sans-serif; color: #1b2530; }
+
+/* --- Page d'une animation : l'écran entier, seul le contenu de l'onglet défile --- */
+.animation.telephone { font: 16px/1.4 -apple-system, system-ui, "Segoe UI", sans-serif; }
+.telephone .poste {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: auto auto minmax(200px, 51fr) minmax(170px, 49fr) / minmax(0, 1fr);
+  grid-template-areas: "titre" "avis" "scene" "volets";
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  overflow: hidden;
+  background: #fff;
+}
+.telephone .titre { grid-area: titre; flex-wrap: nowrap; align-items: center; gap: 10px; min-width: 0; padding: 0 14px 0 6px; }
+.telephone .titre h1 { min-width: 0; display: -webkit-box; overflow: hidden; font-size: 15px; line-height: 1.2; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.telephone .titre p { display: none; }
+.telephone .titre .retour { flex: none; min-height: 44px; margin: 0; padding: 0 8px 0 4px; }
+:is(.telephone, .chargement) .retour::before { content: ""; flex: none; width: 10px; height: 10px; margin: 0 4px 0 6px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(45deg); }
+.telephone .avertissement { grid-area: avis; padding: 6px 14px; font-size: 14px; }
+.telephone .avertissement a { min-height: 32px; }
+.telephone .centre { grid-area: scene; position: relative; min-height: 0; height: auto; border: 0; }
+.telephone .vues, .telephone .temps { flex: none; flex-wrap: nowrap; padding: 0 10px 6px; }
+.telephone .vues { overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x; }
+.telephone .vues::-webkit-scrollbar { display: none; }
+.telephone .vues button { flex: none; min-height: 44px; padding: 0 12px; font-size: 14px; }
+.telephone .scene { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.telephone .temps { gap: 6px; padding: 6px 10px; }
+.telephone .temps button { flex: none; min-width: 0; min-height: 44px; padding: 0 12px; font-size: 14px; }
+.telephone .temps .pause { min-width: 86px; }
+.telephone .horloge { min-width: 0; font-size: 14px; white-space: nowrap; }
+/* Sur le bas de la scène : la ligne des boutons n'a pas la place. */
+.telephone .vitesse { position: absolute; z-index: 2; left: 8px; bottom: 64px; padding: 0 6px; border-radius: 6px; background: rgba(255, 255, 255, .92); font-size: 13px; pointer-events: none; }
+.telephone .vitesse:empty { display: none; }
+@media (max-width: 379.98px) {                          /* 375 px : « t = 140,8 min » doit tenir */
+  .telephone .temps { gap: 4px; padding-left: 6px; padding-right: 6px; }
+  .telephone .temps button { padding: 0 8px; }
+  .telephone .temps .pause { min-width: 78px; }
+}
+.telephone .arret:not(.vide) { bottom: 26px; }
+.telephone .arret { bottom: 8px; gap: 10px; padding: 6px 6px 6px 12px; font-size: 14px; }
+.telephone .volets { grid-area: volets; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--trait); }
+.telephone .onglets { flex: none; display: flex; border-bottom: 1px solid var(--trait); }
+.animation.telephone .onglets button { flex: 1; min-width: 0; min-height: 44px; padding: 0 2px; border-radius: 0; background: none; color: var(--gris); font-size: 15px; }
+.animation.telephone .onglets button[aria-selected=true] { box-shadow: inset 0 -3px var(--accent); color: var(--accent-fonce); font-weight: 600; }
+.telephone .onglets button:focus-visible { outline-offset: -3px; }
+.telephone .corps { flex: 1; position: relative; min-height: 0; }
+.telephone .volet { position: absolute; inset: 0; padding: 0 16px calc(env(safe-area-inset-bottom) + 16px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.telephone .panneau { padding: 0; overflow: visible; }
+.telephone :is(.mesures, .courbes) .entete { display: none; }      /* déjà dit par l'onglet */
+.telephone .reglages .entete { min-height: 44px; }
+.telephone .reglages .entete { justify-content: flex-end; }
+.telephone .reglages .entete h2 { display: none; }
+.animation.telephone .reglages .entete button { margin-right: 0; font-size: 14px; }
+/* « Garder » et « Valeurs de départ » sur la même ligne. */
+.animation.telephone .pret > button { padding: 0 10px; font-size: 14px; }
+.telephone .annonces:has(.pret > button) + .entete { margin-top: -42px; pointer-events: none; }
+.telephone .annonces:has(.pret > button) + .entete button { padding: 0 4px; pointer-events: auto; }
+.telephone .annonces:not(:empty) { padding-top: 12px; }
+.telephone .annonces :is(.pret, .version) { margin: 0; padding: 0; }
+.telephone .version { flex-wrap: wrap; }
+.telephone .version span { white-space: normal; }
+.telephone .pret form p, .telephone .pret input { font-size: 16px; }
+.telephone .pret input { flex: 1 1 100%; height: 44px; }
+
+/* Curseurs : un pouce les attrape, un glissement vertical fait défiler. */
+.telephone .reglage { margin-bottom: 14px; grid-template-columns: 44px minmax(0, 1fr) 44px; }
+.telephone .pas { width: 44px; }
+.telephone .ligne { margin-bottom: 4px; }
+.telephone .saisie input { min-height: 36px; font-size: 16px; }
+.telephone input[type=range] { -webkit-user-select: none; user-select: none; }
+.animation.telephone input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; }
+.animation.telephone input[type=range]::-webkit-slider-thumb { width: 30px; height: 30px; margin-top: -12px; border-width: 3px; }
+.telephone .piste { height: 54px; }
+.telephone .option { min-height: 48px; }
+.telephone .option input { width: 22px; height: 22px; }
+.telephone .aide, .telephone .legende, .telephone .refus, .telephone .utilisee { font-size: 14px; }
+.telephone .legende { padding-left: 32px; line-height: 24px; }
+
+.telephone .mesures { padding-top: 6px; }
+.telephone .mesure { padding: 9px 0; border-bottom: 1px solid var(--trait); }
+.telephone .mesure:last-child { border: 0; }
+.telephone .valeur { font-size: 19px; }
+.telephone .courbes { display: block; padding-top: 10px; }
+.telephone .courbe { height: 150px; max-height: none; margin-bottom: 14px; }
+.telephone .courbe figcaption { font-size: 14px; }
+
+.telephone .dossier { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 14px 0 0; }
+.telephone .dossier .comparaison { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.telephone .dossier .verifications { grid-column: 1; }
+.telephone .dossier p, .telephone .dossier li { -webkit-user-select: text; user-select: text; }
+.animation.telephone .erreur, .chargement { padding-top: env(safe-area-inset-top); }
+
+/* Couché : la scène à gauche, les onglets à droite. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .telephone .poste { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) clamp(290px, 41%, 380px); grid-template-areas: "scene titre" "scene avis" "scene volets"; }
+  .telephone .centre { border-right: 1px solid var(--trait); }
+  .telephone .vues { padding-top: 6px; }
+  .telephone .temps { padding-bottom: calc(env(safe-area-inset-bottom) / 2 + 6px); }
+  .telephone .titre { padding-left: 4px; }
+  .telephone .annonces:has(.pret > button) + .entete { margin-top: 0; }     /* colonne trop étroite pour les deux */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poche *, .telephone * { transition: none !important; }
+}

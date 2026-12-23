@@ -1,0 +1,445 @@
+/* Page d'une animation, puis accueil. Une seule couleur d'accent, celle de la trajectoire dans la scène. */
+.animation, .accueil, .chargement {
+  --encre: #1b2530;
+  --gris: #55616e;
+  --trait: #dfe4ea;
+  --creux: #eef1f5;
+  --accent: #1d5c9e;
+  --accent-fonce: #164a80;
+  color: var(--encre);
+  font: 15px/1.4 "Segoe UI", system-ui, sans-serif;
+}
+body:has(> #animation), body:has(> #accueil) { margin: 0; background: #fff; }
+.chargement { max-width: 34em; margin: 20vh auto; padding: 0 24px; font-size: 17px; }
+.chargement p { margin: 8px 0; }
+
+:is(.animation, .accueil) *, .animation *::before { box-sizing: border-box; }
+:is(.animation, .accueil) [hidden] { display: none !important; }
+:is(.animation, .accueil) :is(h1, h2, h3, p, ul, ol, figure) { margin: 0; padding: 0; }
+:is(.animation, .accueil) :is(ul, ol) { list-style: none; }
+.animation h2 { font-size: 15px; font-weight: 600; }
+.animation .symbole { font-weight: 600; }
+:is(.animation, .accueil) .aide { color: var(--gris); font-size: 13px; }
+
+/* --- Boutons --- */
+:is(.animation, .accueil) button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--creux);
+  color: var(--encre);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color .12s;
+}
+:is(.animation, .accueil) button:hover { background: #e1e6ec; }
+:is(.animation, .accueil) button:active { background: #d3dae2; }
+:is(.animation, .accueil) button[aria-pressed=true] { background: #dfeaf6; border-color: var(--accent); color: var(--accent-fonce); }
+:is(.animation, .accueil) button.principal { background: var(--accent); color: #fff; }
+:is(.animation, .accueil) button.principal:hover { background: var(--accent-fonce); }
+:is(.animation, .accueil) button.discret { margin-right: -10px; padding: 0 10px; background: none; color: var(--accent); }
+:is(.animation, .accueil) button.discret:hover { background: var(--creux); }
+:is(.animation, .accueil) button:disabled { background: var(--creux); color: #7c8792; cursor: default; }
+:is(.animation, .accueil) :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* --- Le relais ne répond plus --- */
+.bandeau {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 24px;
+  background: #fdeede;
+  color: #7a3500;
+  font: 15px/1.4 "Segoe UI", system-ui, sans-serif;
+}
+.bandeau p { margin: 0; }
+.bandeau button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 6px; background: #7a3500; color: #fff; font: inherit; cursor: pointer; }
+
+/* --- Premier écran : tout ce qu'il faut pour jouer --- */
+.animation .poste {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 46px);          /* le sommaire des textes dépasse en bas */
+  min-height: 540px;
+}
+.animation .titre { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; padding: 10px 20px; }
+.animation .titre h1 { font-size: 19px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.animation .titre p { color: var(--gris); overflow-wrap: anywhere; }
+.retour { display: flex; align-items: center; min-height: 44px; color: var(--accent); text-decoration: none; }
+.retour:hover { text-decoration: underline; }
+.animation .titre .retour { align-self: center; min-height: 44px; margin: -8px 0; }
+.animation .avertissement {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 10px 20px;
+  background: #fdeede;
+  color: #7a3500;
+}
+.animation .avertissement a { color: inherit; font-weight: 600; }
+.animation .version { display: flex; gap: 0 16px; margin-top: -6px; padding: 0 20px 10px; font-size: 14px; }
+.animation .version span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.animation .version a { flex: none; }
+.animation .pret { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-top: -4px; padding: 0 20px 10px; font-size: 14px; }
+.animation .pret a { color: var(--accent); }
+.animation .pret form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; width: 100%; }
+.animation .pret form div { width: 100%; }
+.animation .pret form div:empty { display: none; }
+.animation .pret input { flex: 0 1 26em; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid #aab4bf; border-radius: 6px; background: #fff; color: inherit; font: inherit; }
+.animation .plan {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: clamp(256px, 21vw, 340px) minmax(0, 1fr) clamp(256px, 21vw, 340px);
+  border-top: 1px solid var(--trait);
+  border-bottom: 1px solid var(--trait);
+}
+.animation .panneau { min-width: 0; padding: 4px 18px 12px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.animation .entete { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+
+/* --- Réglages --- */
+.animation .reglage {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
+  column-gap: 10px;
+  margin-bottom: 10px;
+}
+.animation .ligne { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.animation .ligne label { min-width: 0; overflow-wrap: anywhere; }
+.animation .saisie { flex: none; white-space: nowrap; }
+.animation .saisie input {
+  box-sizing: border-box;
+  min-height: 28px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-bottom-color: #aab4bf;
+  border-radius: 4px 4px 0 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.animation .saisie input:hover { background: var(--creux); }
+.animation .saisie input:focus-visible { border-color: var(--accent); border-radius: 4px; outline: 1px solid var(--accent); outline-offset: 0; }
+.animation .refus { grid-column: 1 / -1; padding: 4px 0; color: #a3231b; font-size: 13px; overflow-wrap: anywhere; }
+.animation .utilisee { grid-column: 1 / -1; color: #7a4a00; font-size: 13px; overflow-wrap: anywhere; }
+.animation .utilisee:empty { display: none; }
+.animation .pas { width: 40px; height: 44px; min-height: 0; padding: 0; font-size: 20px; line-height: 1; user-select: none; touch-action: none; }
+.animation .pas.maintenu { background: var(--accent); color: #fff; }
+.animation .pas[aria-disabled=true] { color: #98a2ad; cursor: default; }
+.animation .piste { position: relative; height: 48px; }
+.animation .bornes {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: space-between;
+  color: var(--gris);
+  font-size: 12px;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.animation input[type=range] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.animation input[type=range]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--accent) var(--part), #ccd4dc var(--part));
+}
+.animation input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 1px 3px rgba(27, 37, 48, .4);
+}
+.animation input[type=range]:focus-visible { outline: none; }
+.animation input[type=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--accent); outline-offset: 2px; }
+.animation .option { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; }
+.animation .option span { min-width: 0; overflow-wrap: anywhere; }
+.animation .option input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.animation .legende { padding-left: 28px; font-size: 13px; line-height: 20px; }
+.animation .legende.eteinte { opacity: .5; }
+
+/* --- Scène --- */
+.animation .centre { display: flex; flex-direction: column; min-width: 0; border: solid var(--trait); border-width: 0 1px; }
+.animation .vues, .animation .temps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 12px; background: #fff; }
+.animation .temps { gap: 8px; }
+.animation .tableau { position: relative; flex: 1; min-height: 0; }
+.animation .scene { position: absolute; inset: 0; background: #eceff2; }
+.animation .scene .message { padding: 24px; }
+.animation .arret {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: max-content;
+  max-width: calc(100% - 28px);
+  padding: 8px 8px 8px 16px;
+  transform: translateX(-50%);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(27, 37, 48, .2);
+}
+.animation .arret.vide { height: 0; padding: 0; box-shadow: none; }
+.animation .arret p { min-width: 0; overflow-wrap: anywhere; }
+.animation .arret button { flex: none; }
+.animation .pause { min-width: 104px; }
+.animation .horloge { margin-left: auto; text-align: right; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.animation .horloge span { display: block; }
+.animation .vitesse { color: var(--gris); font-size: 13px; }
+
+/* --- Mesures et courbes --- */
+.animation .cote { display: flex; flex-direction: column; }
+.animation .mesure {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 12px;
+  padding: 3px 0;
+}
+.animation .mesure .nom { overflow-wrap: anywhere; text-wrap: balance; line-height: 1.25; }
+.animation .valeur { font-weight: 600; font-variant-numeric: tabular-nums; }
+.animation .valeur { font-size: 17px; white-space: nowrap; }
+.animation .unite { color: var(--gris); font-size: 13px; font-weight: 400; }
+.animation .equilibre { grid-column: 1 / 3; justify-self: end; color: var(--gris); font-size: 13px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.animation .courbes { flex: 1; display: flex; flex-direction: column; min-height: min-content; }
+.animation .courbe { flex: 1 0 104px; display: flex; flex-direction: column; max-height: 200px; margin-bottom: 6px; }
+.animation .courbe figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; font-size: 13px; }
+.animation .repere { display: flex; align-items: center; gap: 6px; color: var(--gris); }
+.animation .repere::before { content: ""; width: 20px; border-top: 1px dashed var(--gris); }
+.animation .trace { position: relative; flex: 1; min-height: 0; }
+.animation .trace canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* --- Textes sous l'animation --- */
+.animation .dossier {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 56px;
+  max-width: 1240px;
+  padding: 0 20px 48px;
+}
+.animation .sommaire { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 24px; min-height: 46px; }
+.animation .sommaire a { display: flex; align-items: center; min-height: 44px; color: var(--accent); text-decoration: none; }
+.animation .sommaire a:hover { text-decoration: underline; }
+.animation .dossier section { max-width: 68ch; overflow-wrap: anywhere; scroll-margin-top: 16px; }
+.animation .dossier h2 { margin-bottom: 8px; font-size: 17px; }
+.animation .dossier .aide { margin-bottom: 8px; font-size: 14px; }
+.animation .dossier li + li { margin-top: 6px; }
+.animation .corriger label { display: block; margin-bottom: 8px; }
+.animation .dossier .corriger .aide { margin-bottom: 0; }
+.animation .dossier .etapes li + li { margin-top: 0; }
+.animation .enonce p { white-space: pre-line; }
+.animation .dossier .comparaison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-column: 1 / -1; gap: 8px 56px; max-width: none; }
+.animation .comparaison h2 { grid-column: 1 / -1; margin: 0; }
+.animation .comparaison h3 { margin-bottom: 4px; font-size: 15px; font-weight: 600; }
+.animation .comparaison p { max-width: 68ch; }
+.animation .dossier .verifications { grid-column: 1 / -1; max-width: none; }
+.animation .verifications ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 10px 32px; margin: 8px 0 12px; }
+.animation .dossier .verifications li { margin: 0; }
+.animation .verifications .detail { display: block; color: var(--gris); font-size: 13px; }
+.animation .echouee strong { color: #a3231b; }
+
+.animation .erreur { max-width: 44em; margin: 12vh auto; padding: 0 24px; }
+.animation .erreur h1 { margin-bottom: 8px; font-size: 24px; font-weight: 600; }
+.animation .erreur p { margin-bottom: 12px; }
+.animation .erreur-titre { color: var(--gris); }
+.animation .erreur ul { padding-left: 20px; list-style: disc; overflow-wrap: anywhere; }
+
+/* --- Accueil : la barre d'énoncé, puis les animations --- */
+.accueil { max-width: 1120px; margin: 0 auto; padding: 0 24px 64px; }
+.accueil .marque { padding: 14px 0; color: var(--gris); font-weight: 600; }
+.accueil a, .animation :is(.creation, .version) a { color: var(--accent); }
+.accueil button { min-height: 44px; }
+
+.accueil .barre { padding: 20px 0 44px; }
+.accueil h1 { margin-bottom: 14px; font-size: 32px; font-weight: 600; line-height: 1.2; }
+:is(.animation, .accueil) textarea {
+  display: block;
+  width: 100%;
+  height: 74px;
+  min-height: 74px;
+  padding: 10px 14px;
+  border: 1px solid #aab4bf;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.accueil textarea {
+  height: 218px;                       /* fixe : les boutons ne bougent pas quand le texte change */
+  min-height: 110px;
+  padding: 16px 18px;
+  font-size: 18px;
+}
+:is(.animation, .accueil) :is(textarea, input)::placeholder { color: #66727f; opacity: 1; }
+:is(.animation, .accueil) textarea:focus-visible { border-color: var(--accent); outline-offset: 0; }
+:is(.animation, .accueil) textarea[aria-invalid=true] { border-color: #a3231b; }
+:is(.animation, .accueil) textarea:read-only { background: var(--creux); color: var(--gris); }
+:is(.animation, .accueil) .pied { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 12px; }
+:is(.animation, .accueil) .pied .longueur { margin-left: auto; color: var(--gris); font-size: 13px; }
+:is(.animation, .accueil) textarea[aria-invalid=true] ~ .pied .longueur { color: #a3231b; font-weight: 600; }
+.accueil .pied button { min-height: 48px; padding: 0 22px; font-size: 16px; font-weight: 600; }
+:is(.animation, .accueil) kbd { padding: 1px 6px; border-radius: 4px; background: var(--creux); font: inherit; }
+.accueil .exemples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.accueil .exemples span { margin-right: 4px; color: var(--gris); }
+
+:is(.animation, .accueil) .creation > * { max-width: 68ch; margin-top: 16px; }
+.accueil .reserve > * { max-width: 68ch; margin-top: 16px; }
+.accueil .reserve .actions { margin-top: 6px; }
+:is(.animation, .accueil) .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+:is(.animation, .accueil) .etapes li { padding: 3px 0; font-size: 17px; font-weight: 600; }
+:is(.animation, .accueil) .etapes .faite { color: var(--gris); font-size: 15px; font-weight: 400; }
+:is(.animation, .accueil) .etapes span { margin-left: 6px; font-variant-numeric: tabular-nums; }
+:is(.animation, .accueil) .duree { color: var(--gris); font-variant-numeric: tabular-nums; }
+:is(.animation, .accueil) .duree strong { color: var(--encre); }
+:is(.animation, .accueil) .prete { font-size: 17px; overflow-wrap: anywhere; }
+:is(.animation, .accueil) .prete a { font-weight: 600; }
+:is(.animation, .accueil) .alerte { color: #a3231b; overflow-wrap: anywhere; }
+:is(.animation, .accueil) details { color: var(--gris); font-size: 13px; overflow-wrap: anywhere; }
+:is(.animation, .accueil) summary { display: list-item; width: max-content; padding: 13px 0; cursor: pointer; }
+
+.accueil .entete-liste { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin-bottom: 16px; }
+.accueil h2 { font-size: 22px; }
+.accueil input {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid #aab4bf;
+  border-radius: 6px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+.accueil .recherche { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 32px; }
+.accueil input[type=search] { width: min(100%, 400px); }
+.accueil .recherche .aide { font-size: 15px; }
+.accueil .message:not(:empty) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 16px; }
+.accueil .liste > .aide { font-size: 15px; }
+.accueil .sans-resultat { display: none; }
+.accueil main > section:is(.liste, .modeles) + section { margin-top: 56px; }
+
+/* Modèles : plus denses que les cartes, la page en portera beaucoup. */
+.accueil .chapitre + .chapitre { margin-top: 28px; }
+.accueil .chapitre h3 { padding-bottom: 6px; border-bottom: 1px solid var(--trait); color: var(--gris); font-size: 15px; font-weight: 600; }
+.accueil .chapitre ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 0 28px; }
+.accueil .modele { position: relative; display: flex; gap: 14px; min-width: 0; padding: 12px 0; }
+.accueil .modele > div:last-child { min-width: 0; }
+.accueil .modele .vignette { flex: none; align-self: flex-start; width: 96px; margin: 0; aspect-ratio: 16 / 10; }
+.accueil .modele svg, .accueil .modele img { width: 100%; height: 100%; }
+.accueil .modele svg { padding: 10px; fill: none; stroke: #7c8792; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.accueil .modele h4 { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.accueil .modele h4 a { color: inherit; text-decoration: none; }
+.accueil .modele h4 a::after { content: ""; position: absolute; inset: 0; }
+.accueil .modele:hover h4 a { color: var(--accent); text-decoration: underline; }
+.accueil .modele .extrait { display: -webkit-box; margin-top: 2px; overflow: hidden; color: var(--gris); font-size: 13px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+
+/* Modèle ressemblant, sous la barre */
+.accueil .proposition.montree { margin-top: 16px; padding: 12px 16px; border-radius: 8px; background: #eef4fb; }
+.accueil .proposition p { overflow-wrap: anywhere; }
+.accueil .proposition .actions { margin-top: 8px; }
+.accueil .proposition button:not(.principal) { background: #fff; border-color: #aab4bf; }
+.accueil .proposition .extrait { display: -webkit-box; max-width: 90ch; margin-top: 2px; overflow: hidden; color: var(--gris); font-size: 14px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.accueil .choix:focus { outline: none; }
+.accueil .choix .question { font-size: 17px; }
+.accueil .choix .type { max-width: 80ch; max-height: 15em; margin-top: 8px; overflow-y: auto; white-space: pre-line; }
+.accueil .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 36px 28px; }
+.accueil .carte { position: relative; min-width: 0; }
+.accueil .vignette {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  margin-bottom: 10px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #eceff2;
+  color: var(--gris);
+  font-size: 13px;
+}
+.accueil .vignette img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.accueil .carte h3 { font-size: 17px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.accueil .carte h3 a { color: inherit; text-decoration: none; }
+.accueil .carte h3 a::after { content: ""; position: absolute; inset: 0; }   /* toute la carte ouvre l'animation */
+.accueil .carte:has(h3 a:hover) h3 a { color: var(--accent); text-decoration: underline; }
+.accueil .carte .details { color: var(--gris); font-size: 13px; overflow-wrap: anywhere; }
+.accueil .carte .extrait { display: -webkit-box; margin-top: 4px; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.accueil .carte .corps .actions { position: relative; z-index: 1; gap: 0; width: max-content; margin-left: -10px; }
+.accueil .carte .corps button { margin: 0; }
+.accueil .versions { position: relative; z-index: 1; margin-top: 4px; border-top: 1px solid var(--trait); }
+.accueil .versions li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; }
+.accueil .versions li + li { border-top: 1px solid var(--trait); }
+.accueil .versions li > div { min-width: 0; overflow-wrap: anywhere; }
+.accueil .versions button { flex: none; }
+.accueil .carte form > * + * { margin-top: 8px; }
+.accueil .carte form p { overflow-wrap: anywhere; }
+.accueil .carte form label { display: block; font-weight: 600; }
+.accueil button.danger { background: #a3231b; color: #fff; }
+.accueil button.danger:hover { background: #82190f; }
+
+/* Export pour le téléphone */
+.accueil .export:not(:empty) { margin-bottom: 28px; padding: 16px; border-radius: 8px; background: #eef4fb; }
+.accueil .export p { max-width: 80ch; }
+.accueil .export ul { margin-top: 6px; overflow-wrap: anywhere; }
+.accueil .export .actions { margin-top: 12px; }
+.accueil .export button:not(.principal, .discret) { background: #fff; border-color: #aab4bf; }
+.accueil .export button.discret { margin-right: 0; }
+.accueil fieldset { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0 24px; max-height: 40vh; margin: 0; padding: 0; overflow-y: auto; border: 0; }
+.accueil legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
+.accueil .export label { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; }
+.accueil .export label span { min-width: 0; overflow-wrap: anywhere; }
+.accueil .export input { flex: none; width: 18px; height: 18px; margin: 0 0 0 3px; accent-color: var(--accent); }
+
+@media (max-width: 1199px) {
+  .animation .temps button { padding: 0 10px; }
+  .animation .pause { min-width: 92px; }
+}
+
+/* --- Moins de 1000 px : les panneaux passent sous la scène, qui reste visible --- */
+@media (max-width: 999px) {
+  .animation .poste { height: auto; min-height: 0; }
+  .animation .plan { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .animation .centre { grid-column: 1 / 3; grid-row: 1; height: 62vh; min-height: 340px; border-width: 0 0 1px; }
+  .animation .panneau { overflow: visible; }
+  .animation .courbe { flex: none; height: 150px; }
+}
+@media (max-width: 999px) and (min-height: 700px) {
+  .animation .centre { position: sticky; top: 0; z-index: 1; }
+}
+@media (max-width: 599px) {
+  .animation .plan, .animation .dossier, .animation .dossier .comparaison { grid-template-columns: minmax(0, 1fr); }
+  .animation .centre { grid-column: 1; }
+}
+
+@media (max-width: 599px) {
+  .accueil { padding: 0 16px 48px; }
+  .accueil .pied button { width: 100%; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(> body > #animation) { scroll-behavior: smooth; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.animation, .accueil) button { transition: none; }
+}

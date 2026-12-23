@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "titre": "Particule chargée dans un champ magnétique uniforme",
+  "chapitre": "Particules chargées",
+  "motsCles": ["force de Lorentz","hélice","proton","pas de l’hélice","rayon de courbure"],
+  "enonce": "Une particule de charge q = 1,6e-19 C et de masse m = 1,67e-27 kg pénètre avec une vitesse v0 = 2,0e5 m/s dans un champ magnétique uniforme B = 0,10 T. Le vecteur vitesse initial fait un angle β = 60° avec le champ. Montrer que la trajectoire est une hélice, et déterminer son rayon et son pas.",
+  "secondesReelles": 2e-7,
+  "constantes": [
+    {"id":"q","expr":"1.6e-19"},
+    {"id":"m","expr":"1.67e-27"}
+  ],
+  "parametres": [
+    {"id":"v0k","symbole":"v0","nom":"vitesse initiale","unite":"km/s","min":100,"max":300,"pas":10,"defaut":200,"redemarre":true},
+    {"id":"B","symbole":"B","nom":"champ magnétique","unite":"T","min":0.07,"max":0.2,"pas":0.01,"defaut":0.1,"redemarre":true},
+    {"id":"beta","symbole":"β","nom":"angle entre v0 et B","unite":"°","min":0,"max":90,"pas":5,"defaut":60,"redemarre":true}
+  ],
+  "options": [
+    {"id":"voirB","nom":"Afficher l'axe de l'hélice","defaut":true}
+  ],
+  "etat": [
+    {"id":"x","depart":"0","derivee":"vx"},
+    {"id":"y","depart":"0","derivee":"vy"},
+    {"id":"z","depart":"m*v0k*1000*sin(beta*pi/180)/(q*B)","derivee":"vz"},
+    {"id":"vx","depart":"v0k*1000*cos(beta*pi/180)","derivee":"0"},
+    {"id":"vy","depart":"v0k*1000*sin(beta*pi/180)","derivee":"q*B*vz/m"},
+    {"id":"vz","depart":"0","derivee":"-q*B*vy/m"}
+  ],
+  "intermediaires": [
+    {"id":"v","expr":"sqrt(vx^2+vy^2+vz^2)"},
+    {"id":"vperp","expr":"sqrt(vy^2+vz^2)"}
+  ],
+  "arrets": [
+    {"si":"x>=0.2","message":"La particule a parcouru 20 cm le long du champ."},
+    {"si":"t>=3e-6","message":"Fin de l'observation."}
+  ],
+  "mesures": [
+    {"id":"temps","symbole":"t","nom":"temps réel écoulé","unite":"µs","decimales":3,"expr":"t*1e6","equilibre":null},
+    {"id":"xcm","symbole":"x","nom":"avancée le long de B","unite":"cm","decimales":3,"expr":"100*x","equilibre":null},
+    {"id":"r","symbole":"R","nom":"distance à l'axe de l'hélice","unite":"cm","decimales":3,"expr":"100*sqrt(y^2+z^2)","equilibre":null},
+    {"id":"p","symbole":"p","nom":"pas de l'hélice (avancée par tour)","unite":"cm","decimales":3,"expr":"100*vx*2*pi*m/(q*B)","equilibre":null},
+    {"id":"vit","symbole":"v","nom":"norme de la vitesse","unite":"km/s","decimales":2,"expr":"v/1000","equilibre":null},
+    {"id":"vpar","symbole":"v∥","nom":"vitesse parallèle à B","unite":"km/s","decimales":2,"expr":"vx/1000","equilibre":null},
+    {"id":"vper","symbole":"v⊥","nom":"vitesse perpendiculaire à B","unite":"km/s","decimales":2,"expr":"vperp/1000","equilibre":null},
+    {"id":"ang","symbole":"θ","nom":"angle entre v et B","unite":"°","decimales":1,"expr":"atan2(vperp,vx)*180/pi","equilibre":null}
+  ],
+  "courbes": ["r","xcm","vit"],
+  "objets": [
+    {"type":"bille","centre":["x","y","z"],"rayon":"0.003","couleur":"#e5533d","nom":"q, m"},
+    {"type":"trajectoire","point":["x","y","z"],"duree":0.000003},
+    {"type":"tige","de":["-0.01","0","0"],"a":["-0.01+0.22*voirB","0","0"],"rayon":"0.0004*voirB"}
+  ],
+  "vecteurs": [
+    {"etiquette":"v","nom":"vitesse","couleur":"#2e86de","origine":["x","y","z"],"composantes":["vx","vy","vz"],"unite":"m/s"},
+    {"etiquette":"F","nom":"force de Lorentz","couleur":"#27ae60","origine":["x","y","z"],"composantes":["0","q*B*vz","-q*B*vy"],"unite":"N"},
+    {"etiquette":"B","nom":"champ magnétique","couleur":"#8e44ad","origine":["0","0.035","0"],"composantes":["B","0","0"],"unite":"T"},
+    {"etiquette":"B","nom":"champ magnétique","couleur":"#8e44ad","origine":["0.08","0.035","0"],"composantes":["B","0","0"],"unite":"T"},
+    {"etiquette":"B","nom":"champ magnétique","couleur":"#8e44ad","origine":["0.08","-0.035","0"],"composantes":["B","0","0"],"unite":"T"}
+  ],
+  "vues": [
+    {"nom":"Perspective","direction":[2.2,-2,-5]},
+    {"nom":"De côté (pas)","direction":[0,0,-1]},
+    {"nom":"Dans l'axe de B (cercle)","direction":[1,0,0]}
+  ],
+  "equations": [
+    "m dv/dt = q v ∧ B, avec B = B ex",
+    "dvx/dt = 0",
+    "dvy/dt = (qB/m) vz",
+    "dvz/dt = −(qB/m) vy",
+    "Rayon R = m v0 sin β / (qB), pas p = 2π m v0 cos β / (qB)"
+  ],
+  "hypotheses": [
+    "Champ magnétique uniforme et constant",
+    "Poids négligé devant la force magnétique",
+    "Mouvement dans le vide, sans frottement",
+    "Particule non relativiste"
+  ],
+  "ajouts": [
+    "Le champ B est orienté selon l'axe x et la composante perpendiculaire initiale de la vitesse selon y",
+    "L'origine est placée pour que l'axe de l'hélice coïncide avec l'axe x",
+    "Ralenti : 1 s d'animation correspond à 0,2 µs réelle",
+    "Observation limitée à 20 cm le long du champ"
+  ],
+  "verifications": [
+    {"nom":"Conservation de la norme de la vitesse","type":"conservation","mesure":"vit","parametres":{},"options":{},"duree":0.0000018,"tolerance":0.001},
+    {"nom":"Distance constante à l'axe","type":"conservation","mesure":"r","parametres":{},"options":{},"duree":0.0000018,"tolerance":0.002},
+    {"nom":"Rayon théorique m v0 sin β / (qB)","type":"valeur","mesure":"r","parametres":{},"options":{},"instant":4e-7,"attendu":1.808,"tolerance":0.005},
+    {"nom":"Avancée après une période 2πm/(qB)","type":"valeur","mesure":"xcm","parametres":{},"options":{},"instant":6.558e-7,"attendu":6.558,"tolerance":0.01}
+  ]
+}

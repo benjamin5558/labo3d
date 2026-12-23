@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "titre": "Anneau sur un cerceau tournant",
+  "chapitre": "Oscillateurs",
+  "motsCles": ["équilibre","stabilité","référentiel tournant","force centrifuge","perle","guide circulaire"],
+  "enonce": "Un petit anneau de masse m = 20 g coulisse sans frottement sur un cerceau vertical de rayon R = 15 cm, qui tourne autour de son diamètre vertical à la vitesse angulaire constante ω. La position de l'anneau est repérée par l'angle θ avec la verticale descendante.\n1) Déterminer les positions d'équilibre selon la valeur de ω.\n2) Étudier leur stabilité.\nOn prendra ω = 10 rad/s puis ω = 6 rad/s.",
+  "secondesReelles": 0.25,
+  "constantes": [
+    {"id":"g","expr":"9.81"},
+    {"id":"R","expr":"0.15"},
+    {"id":"m","expr":"0.02"},
+    {"id":"H","expr":"0.3"}
+  ],
+  "parametres": [
+    {"id":"w","symbole":"ω","nom":"Vitesse de rotation du cerceau","unite":"rad/s","min":0,"max":15,"pas":0.1,"defaut":10,"redemarre":true},
+    {"id":"theta0","symbole":"θ0","nom":"Angle initial","unite":"°","min":-180,"max":180,"pas":1,"defaut":20,"redemarre":true},
+    {"id":"u0","symbole":"θ'0","nom":"Vitesse angulaire initiale de l'anneau","unite":"rad/s","min":-15,"max":15,"pas":0.5,"defaut":0,"redemarre":true},
+    {"id":"k","symbole":"k","nom":"Amortissement ajouté","unite":"1/s","min":0,"max":5,"pas":0.1,"defaut":0,"redemarre":false}
+  ],
+  "options": [
+    {"id":"fixe","nom":"Se placer dans le référentiel du cerceau","defaut":false}
+  ],
+  "etat": [
+    {"id":"theta","depart":"theta0*pi/180","derivee":"u"},
+    {"id":"u","depart":"u0","derivee":"sin(theta)*(w^2*cos(theta)-g/R)-k*u"},
+    {"id":"phi","depart":"0","derivee":"w"}
+  ],
+  "intermediaires": [
+    {"id":"c","expr":"cos(phi*(1-fixe))"},
+    {"id":"s","expr":"sin(phi*(1-fixe))"},
+    {"id":"xa","expr":"R*sin(theta)*c"},
+    {"id":"ya","expr":"H-R*cos(theta)"},
+    {"id":"za","expr":"-R*sin(theta)*s"},
+    {"id":"Nr","expr":"-m*R*u^2-m*R*w^2*sin(theta)^2-m*g*cos(theta)"},
+    {"id":"Nt","expr":"-m*R*k*u"},
+    {"id":"Nf","expr":"2*m*R*u*w*cos(theta)"},
+    {"id":"Nx","expr":"Nr*sin(theta)*c+Nt*cos(theta)*c-Nf*s"},
+    {"id":"Ny","expr":"-Nr*cos(theta)+Nt*sin(theta)"},
+    {"id":"Nz","expr":"-Nr*sin(theta)*s-Nt*cos(theta)*s-Nf*c"},
+    {"id":"Fc","expr":"m*w^2*R*sin(theta)*fixe"},
+    {"id":"Cor","expr":"-Nf*fixe"},
+    {"id":"vx","expr":"R*u*cos(theta)*c-R*w*sin(theta)*s*(1-fixe)"},
+    {"id":"vy","expr":"R*u*sin(theta)"},
+    {"id":"vz","expr":"-R*u*cos(theta)*s-R*w*sin(theta)*c*(1-fixe)"}
+  ],
+  "arrets": [],
+  "mesures": [
+    {"id":"angle","symbole":"θ","nom":"Angle avec la verticale descendante","unite":"°","decimales":1,"expr":"theta*180/pi","equilibre":null},
+    {"id":"vit","symbole":"θ'","nom":"Vitesse angulaire de l'anneau sur le cerceau","unite":"rad/s","decimales":2,"expr":"u","equilibre":"0"},
+    {"id":"N","symbole":"‖N‖","nom":"Action du cerceau sur l'anneau","unite":"N","decimales":3,"expr":"sqrt(Nx^2+Ny^2+Nz^2)","equilibre":null},
+    {"id":"E","symbole":"E'","nom":"Énergie dans le référentiel du cerceau","unite":"J","decimales":5,"expr":"0.5*m*R^2*u^2+m*g*R*(1-cos(theta))-0.5*m*R^2*w^2*sin(theta)^2","equilibre":null}
+  ],
+  "courbes": ["angle","vit","E"],
+  "objets": [
+    {"type":"sol","y":"0"},
+    {"type":"cylindre","centre":["0","0.01","0"],"rayon":"0.05","longueur":"0.02","axe":["0","1","0"],"rotation":"phi*(1-fixe)","couleur":"#666666","nom":"moteur"},
+    {"type":"support","de":["0","0","0"],"a":["0","H-R","0"]},
+    {"type":"repere","de":["0","H-R","0"],"a":["0","H+R+0.07","0"]},
+    {"type":"anneau","centre":["0","H","0"],"rayon":"R","axe":["s","0","c"]},
+    {"type":"bille","centre":["xa","ya","za"],"rayon":"0.012","couleur":"#d4a72c","nom":"m"},
+    {"type":"trajectoire","point":["xa","ya","za"],"duree":1}
+  ],
+  "vecteurs": [
+    {"etiquette":"P","nom":"Poids","couleur":"#2e7d32","origine":["xa","ya","za"],"composantes":["0","-m*g","0"],"unite":"N"},
+    {"etiquette":"N","nom":"Action du cerceau","couleur":"#1565c0","origine":["xa","ya","za"],"composantes":["Nx","Ny","Nz"],"unite":"N"},
+    {"etiquette":"Fie","nom":"Force d'inertie d'entraînement (référentiel du cerceau)","couleur":"#c62828","origine":["xa","ya","za"],"composantes":["Fc*c","0","-Fc*s"],"unite":"N"},
+    {"etiquette":"Fic","nom":"Force d'inertie de Coriolis (référentiel du cerceau)","couleur":"#8e24aa","origine":["xa","ya","za"],"composantes":["-Cor*s","0","-Cor*c"],"unite":"N"},
+    {"etiquette":"v","nom":"Vitesse dans le référentiel choisi","couleur":"#ef6c00","origine":["xa","ya","za"],"composantes":["vx","vy","vz"],"unite":"m/s"}
+  ],
+  "vues": [
+    {"nom":"Face","direction":[0,0,-1]},
+    {"nom":"Perspective","direction":[-2,-1.2,-3]},
+    {"nom":"Dessus","direction":[0,-1,-0.05]}
+  ],
+  "equations": [
+    "Référentiel du cerceau : m a' = P + N + Fie + Fic",
+    "Fie = m ω² R sin θ, horizontale, dirigée en s'éloignant de l'axe ; Fic = −2m Ω ∧ v'",
+    "Projection sur e_θ : R θ'' = R ω² sin θ cos θ − g sin θ − k R θ'"
+  ],
+  "hypotheses": [
+    "Anneau assimilé à un point matériel qui reste sur le cerceau",
+    "Contact sans frottement ; l'amortissement k, s'il est non nul, est un ajout",
+    "Cerceau tournant à ω constant, entraîné par un moteur",
+    "Référentiel terrestre supposé galiléen"
+  ],
+  "ajouts": [
+    "g = 9,81 m/s²",
+    "Centre du cerceau à 30 cm du sol, porté par un axe et un moteur",
+    "Angle initial et vitesse initiale réglables (20° et 0 par défaut)",
+    "Amortissement réglable k, nul par défaut"
+  ],
+  "verifications": [
+    {"nom":"Conservation de l'énergie dans le référentiel du cerceau","type":"conservation","mesure":"E","parametres":{"k":0},"options":{},"duree":5,"tolerance":0.001},
+    {"nom":"Petite oscillation près du bas à ω = 6 rad/s","type":"valeur","mesure":"angle","parametres":{"w":6,"theta0":1,"u0":0,"k":0},"options":{},"instant":0.5794,"attendu":-1,"tolerance":0.01},
+    {"nom":"Anneau lâché à une position prévue par la théorie à ω = 10 rad/s","type":"valeur","mesure":"angle","parametres":{"w":10,"theta0":49.156,"u0":0,"k":0},"options":{},"instant":1.5,"attendu":49.156,"tolerance":0.1}
+  ]
+}

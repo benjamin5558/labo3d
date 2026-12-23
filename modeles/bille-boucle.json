@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "titre": "Bille dans une boucle verticale",
+  "chapitre": "Énergie",
+  "motsCles": ["looping","énergie mécanique","réaction du rail","décollage","hauteur minimale","mouvement circulaire"],
+  "enonce": "Une petite bille de masse m = 50 g est lâchée sans vitesse d'une hauteur h sur un rail sans frottement qui se termine par une boucle circulaire verticale de rayon R = 20 cm. La bille est considérée comme ponctuelle.\n1) Exprimer sa vitesse et la réaction du rail en un point M de la boucle repéré par l'angle θ.\n2) Quelle hauteur minimale faut-il pour que la bille fasse un tour complet ?\n3) Que se passe-t-il pour h = 2R ?",
+  "secondesReelles": 0.2,
+  "constantes": [
+    {"id":"g","expr":"9.81"},
+    {"id":"m","expr":"0.05"},
+    {"id":"R","expr":"0.2"},
+    {"id":"a","expr":"pi/4"},
+    {"id":"d","expr":"0.25"},
+    {"id":"Ls","expr":"0.5"},
+    {"id":"L2","expr":"2*pi*R"},
+    {"id":"rb","expr":"0.022"},
+    {"id":"e","expr":"0.026"},
+    {"id":"Re","expr":"R+e"},
+    {"id":"y0","expr":"0.1"},
+    {"id":"yc","expr":"y0+R"},
+    {"id":"yb","expr":"y0-e"},
+    {"id":"xj","expr":"-d-e*(1-cos(a))/sin(a)"}
+  ],
+  "parametres": [
+    {"id":"h","symbole":"h","nom":"Hauteur de lâcher","unite":"m","min":0.05,"max":0.8,"pas":0.01,"defaut":0.6,"redemarre":true,"utilise":"hl"}
+  ],
+  "options": [
+    {"id":"q3","nom":"Imposer h = 2R (la bille quitte le rail)","defaut":false},
+    {"id":"rayonM","nom":"Repères de l'angle θ","defaut":true}
+  ],
+  "etat": [
+    {"id":"s","depart":"-d-si(q3,2*R,h)/sin(a)","derivee":"(1-vol)*sd"},
+    {"id":"sd","depart":"0","derivee":"(1-vol)*si(s<(-d),g*sin(a),si(s<0,0,si(s<=L2,-g*sin(s/R),0)))"},
+    {"id":"x","depart":"0","derivee":"vol*vx"},
+    {"id":"y","depart":"0","derivee":"vol*vy"},
+    {"id":"vx","depart":"0","derivee":"0"},
+    {"id":"vy","depart":"0","derivee":"-g*vol"},
+    {"id":"vol","depart":"0","derivee":"0"}
+  ],
+  "intermediaires": [
+    {"id":"hl","expr":"si(q3,2*R,h)"},
+    {"id":"boucle","expr":"(s>=0)*(s<=L2)"},
+    {"id":"xr","expr":"si(s<(-d),-d+(s+d)*cos(a),si(s<0,s,si(s<=L2,R*sin(s/R),s-L2)))"},
+    {"id":"yr","expr":"si(s<(-d),-(s+d)*sin(a),si(s<0,0,si(s<=L2,R*(1-cos(s/R)),0)))"},
+    {"id":"tx","expr":"si(s<(-d),cos(a),si(s<0,1,si(s<=L2,cos(s/R),1)))"},
+    {"id":"ty","expr":"si(s<(-d),-sin(a),si(s<0,0,si(s<=L2,sin(s/R),0)))"},
+    {"id":"X","expr":"si(vol,x,xr)"},
+    {"id":"Y","expr":"y0+si(vol,y,yr)"},
+    {"id":"Vx","expr":"si(vol,vx,sd*tx)"},
+    {"id":"Vy","expr":"si(vol,vy,sd*ty)"},
+    {"id":"N","expr":"(1-vol)*m*(g*tx+boucle*sd^2/R)"},
+    {"id":"phi","expr":"atan2(x,R-y)"},
+    {"id":"th","expr":"si(vol,phi+2*pi*(phi<0),min(max(s/R,0),2*pi))"},
+    {"id":"utop","expr":"hl/sin(a)+0.04"},
+    {"id":"xtop","expr":"-d-utop*cos(a)-e*sin(a)"},
+    {"id":"ytop","expr":"y0+utop*sin(a)-e*cos(a)"},
+    {"id":"dans","expr":"max(boucle,vol)"}
+  ],
+  "arrets": [
+    {"si":"(s>=L2+Ls)*(1-vol)","message":"La bille a quitté la boucle par le rail de sortie : fin de la zone modélisée."},
+    {"si":"vol*(x^2+(y-R)^2>R^2*1.0001)*(x*vx+(y-R)*vy>0)","message":"La bille, détachée du rail, retombe sur la boucle : le choc n'est pas modélisé."}
+  ],
+  "evenements": [
+    {"nom":"décollage","si":"(s>0)*(s<L2)*(sd^2/R+g*cos(s/R)<0)*(1-vol)","effets":{"x":"R*sin(s/R)","y":"R*(1-cos(s/R))","vx":"sd*cos(s/R)","vy":"sd*sin(s/R)","vol":"1"}}
+  ],
+  "mesures": [
+    {"id":"angle","symbole":"θ","nom":"Angle depuis le bas de la boucle","unite":"°","decimales":1,"expr":"th*180/pi","equilibre":null},
+    {"id":"v","symbole":"v","nom":"Vitesse","unite":"m/s","decimales":2,"expr":"sqrt(Vx^2+Vy^2)","equilibre":null},
+    {"id":"reac","symbole":"N","nom":"Réaction du rail (vers l'intérieur)","unite":"N","decimales":3,"expr":"N","equilibre":null},
+    {"id":"haut","symbole":"z","nom":"Hauteur au-dessus du bas de la boucle","unite":"m","decimales":3,"expr":"Y-y0","equilibre":null},
+    {"id":"vitx","symbole":"vx","nom":"Vitesse horizontale","unite":"m/s","decimales":2,"expr":"Vx","equilibre":null},
+    {"id":"Em","symbole":"Em","nom":"Énergie mécanique","unite":"J","decimales":4,"expr":"0.5*m*(Vx^2+Vy^2)+m*g*(Y-y0)","equilibre":null}
+  ],
+  "courbes": ["v","reac","haut"],
+  "objets": [
+    {"type":"sol","y":"0"},
+    {"type":"tige","de":["xtop","ytop","0"],"a":["xj","yb","0"],"rayon":"0.004"},
+    {"type":"tige","de":["xj","yb","0"],"a":["0","yb","0"],"rayon":"0.004"},
+    {"type":"tige","de":["0","yb","0"],"a":["Ls+0.03","yb","0"],"rayon":"0.004"},
+    {"type":"support","de":["xtop","0","0"],"a":["xtop","ytop","0"]},
+    {"type":"support","de":["xj","0","0"],"a":["xj","yb","0"]},
+    {"type":"support","de":["0","0","0"],"a":["0","yb","0"]},
+    {"type":"support","de":["Ls","0","0"],"a":["Ls","yb","0"]},
+    {"type":"anneau","centre":["0","yc","0"],"rayon":"Re","axe":["0","0","1"]},
+    {"type":"repere","de":["0","yc","0"],"a":["0","yc-R*rayonM","0"]},
+    {"type":"repere","de":["0","yc","0"],"a":["si(rayonM*dans,X,0)","si(rayonM*dans,Y,yc-R*rayonM)","0"]},
+    {"type":"bille","centre":["X","Y","0"],"rayon":"rb","couleur":"#d9534f","nom":"m"},
+    {"type":"trajectoire","point":["X","Y","0"],"duree":0.6}
+  ],
+  "vecteurs": [
+    {"etiquette":"P","nom":"Poids","couleur":"#2e7d32","origine":["X","Y","0"],"composantes":["0","-m*g","0"],"unite":"N"},
+    {"etiquette":"N","nom":"Réaction du rail","couleur":"#1565c0","origine":["X","Y","0"],"composantes":["-N*ty","N*tx","0"],"unite":"N"},
+    {"etiquette":"v","nom":"Vitesse","couleur":"#f9a825","origine":["X","Y","0"],"composantes":["Vx","Vy","0"],"unite":"m/s"}
+  ],
+  "vues": [
+    {"nom":"Face","direction":[0,0,-1]},
+    {"nom":"Perspective","direction":[-2,-1,-3]}
+  ],
+  "equations": [
+    "Loi de Newton sur le rail : m a = P + N ; hors du rail : m a = P",
+    "Tangentielle : s'' = g sin α (pente), 0 (plat), −g sin θ (boucle, θ = s/R)",
+    "Normale dans la boucle : m s'²/R = N − m g cos θ",
+    "Après décollage (dès que N deviendrait négative) : x'' = 0, y'' = −g"
+  ],
+  "hypotheses": [
+    "Bille ponctuelle, qui glisse sans frottement et sans rotation",
+    "Rail qui ne peut que pousser la bille (elle peut s'en détacher)",
+    "Raccord pente-plat arrondi, très court, sans perte de vitesse",
+    "θ est compté depuis le point le plus bas de la boucle ; h est mesurée depuis ce niveau",
+    "Mouvement traité comme plan ; choc de retombée non modélisé"
+  ],
+  "ajouts": [
+    "g = 9,81 m/s²",
+    "Pente à 45°, plat de 25 cm avant la boucle, sortie de 50 cm",
+    "Hauteur de lâcher réglable, 60 cm par défaut",
+    "Entrée et sortie de la boucle dans le même plan (dessin)",
+    "Bas de la boucle à 10 cm du sol ; rayon d'affichage de la bille : 22 mm"
+  ],
+  "verifications": [
+    {"nom":"Conservation de l'énergie sur un tour","type":"conservation","mesure":"Em","parametres":{"h":0.6},"options":{"q3":false},"duree":1,"tolerance":0.001},
+    {"nom":"Conservation de l'énergie lors d'un va-et-vient","type":"conservation","mesure":"Em","parametres":{"h":0.15},"options":{"q3":false},"duree":4,"tolerance":0.002},
+    {"nom":"Vitesse sur la partie horizontale","type":"valeur","mesure":"v","parametres":{"h":0.6},"options":{"q3":false},"instant":0.53,"attendu":3.431,"tolerance":0.01},
+    {"nom":"Réaction du rail sur la pente","type":"valeur","mesure":"reac","parametres":{"h":0.6},"options":{"q3":false},"instant":0.2,"attendu":0.3468,"tolerance":0.002},
+    {"nom":"Vitesse horizontale en vol pour h = 2R","type":"valeur","mesure":"vitx","parametres":{},"options":{"q3":true},"instant":0.9,"attendu":-0.763,"tolerance":0.02}
+  ]
+}
