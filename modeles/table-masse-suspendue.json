@@ -97,6 +97,58 @@
     "Option pour retenir le bloc, afin de comparer avec le système en mouvement",
     "Animation au ralenti (10 fois)"
   ],
+  "corrige": {
+    "niveau": "Première année d'ingénieur",
+    "cree": "2026-12-24T14:31:51Z",
+    "donnees": [
+      {"id":"M","symbole":"M","nom":"masse du bloc sur la table","valeur":3,"unite":"kg"},
+      {"id":"m","symbole":"m","nom":"masse suspendue","valeur":2,"unite":"kg"},
+      {"id":"g","symbole":"g","nom":"pesanteur","valeur":9.81,"unite":"m/s²"}
+    ],
+    "questions": [
+      {
+        "titre": "1) Forces qui s'exercent sur chaque corps",
+        "methode": "On étudie chaque corps séparément et on fait la liste de ce qui agit sur lui : la Terre (poids) et ce qui le touche (table, fil). Le fil léger et la poulie idéale transmettent la même tension T des deux côtés. Ne dessine pas le poids de la masse suspendue sur le bloc : le bloc ne ressent que le fil.",
+        "etapes": [
+          {"texte":"Référentiel terrestre, supposé galiléen. Bloc de masse M, trois forces : son poids M·g vers le bas, la réaction N de la table vers le haut (perpendiculaire, car il n'y a pas de frottement) et la tension T du fil, horizontale, vers la poulie.","formules":[]},
+          {"texte":"Masse suspendue m, deux forces : son poids m·g vers le bas et la tension T du fil vers le haut.","formules":[]},
+          {"texte":"Le bloc reste sur la table : les forces verticales se compensent.","formules":["N − M·g = 0","N = M·g"]}
+        ],
+        "resultats": [
+          {"id":"N","symbole":"N","application":"3 × 9,81","expr":"M*g","unite":"N","decimales":2,"controle":null},
+          {"id":"Pm","symbole":"m·g","application":"2 × 9,81","expr":"m*g","unite":"N","decimales":2,"controle":{"mesure":"Pm","instant":"0.3","attendu":"Pm","parametres":{},"options":{"tenu":false}}}
+        ],
+        "conclusion": "Le poids du bloc est compensé par la table : il ne participe pas au mouvement. La seule force qui met l'ensemble en mouvement est le poids de la masse suspendue."
+      },
+      {
+        "titre": "2) Accélération de l'ensemble",
+        "methode": "On écrit la deuxième loi de Newton pour chaque corps, sur son axe de mouvement. Le fil inextensible impose la même accélération a aux deux corps. On obtient deux équations pour deux inconnues, a et T : en les additionnant, T disparaît.",
+        "etapes": [
+          {"texte":"Bloc, axe horizontal vers la poulie.","formules":["M·a = T"]},
+          {"texte":"Masse suspendue, axe vertical vers le bas.","formules":["m·a = m·g − T"]},
+          {"texte":"On additionne les deux équations.","formules":["(M + m)·a = m·g","a = m·g/(M + m)"]}
+        ],
+        "resultats": [
+          {"id":"a","symbole":"a","application":"2 × 9,81 / (3 + 2)","expr":"m*g/(M+m)","unite":"m/s²","decimales":2,"controle":{"mesure":"vitesse","instant":"0.5","attendu":"a*0.5","parametres":{},"options":{"tenu":false}}}
+        ],
+        "conclusion": "Le poids de la masse m seule doit mettre en mouvement la masse totale M + m : l'accélération est donc inférieure à g. Cas limites : a = g si le bloc n'a pas de masse, a tend vers 0 si le bloc est très lourd."
+      },
+      {
+        "titre": "3) Tension du fil, comparée au poids de la masse suspendue",
+        "methode": "On reprend une des deux équations avec la valeur de a. Celle du bloc est la plus directe. L'erreur classique est d'écrire T = m·g : ce n'est vrai que si la masse suspendue est immobile ou à vitesse constante.",
+        "etapes": [
+          {"texte":"Équation du bloc, avec l'expression de a.","formules":["T = M·a","T = M·m·g/(M + m)"]},
+          {"texte":"Comparaison avec le poids de la masse suspendue.","formules":["T/(m·g) = M/(M + m)"]},
+          {"texte":"Ce rapport est toujours inférieur à 1. On le retrouve avec l'autre équation : T = m·(g − a), plus petit que m·g dès que la masse accélère vers le bas.","formules":[]}
+        ],
+        "resultats": [
+          {"id":"T","symbole":"T","application":"3 × 2 × 9,81 / (3 + 2)","expr":"M*m*g/(M+m)","unite":"N","decimales":2,"controle":{"mesure":"T","instant":"0.3","attendu":"T","parametres":{},"options":{"tenu":false}}},
+          {"id":"rap","symbole":"T/(m·g)","application":"3 / (3 + 2)","expr":"M/(M+m)","unite":"","decimales":2,"controle":{"mesure":"T","instant":"0.3","attendu":"rap*m*g","parametres":{},"options":{"tenu":false}}}
+        ],
+        "conclusion": "La tension est plus faible que le poids de la masse suspendue : c'est la différence entre les deux qui la fait accélérer vers le bas. Si on retenait le bloc, la tension redeviendrait égale à m·g."
+      }
+    ]
+  },
   "verifications": [
     {"nom":"Conservation de l'énergie mécanique","type":"conservation","mesure":"Em","parametres":{},"options":{"tenu":false},"duree":0.6,"tolerance":0.001},
     {"nom":"Distance parcourue selon la théorie","type":"valeur","mesure":"d","parametres":{},"options":{"tenu":false},"instant":0.5,"attendu":0.4905,"tolerance":0.001},

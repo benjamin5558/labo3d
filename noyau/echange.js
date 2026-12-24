@@ -62,6 +62,9 @@
       var erreurs = Labo.controlerDonnees(copie);
       if (erreurs.length) return mauvaise(erreurs[0] + (erreurs.length > 1 ? ' (et ' + (erreurs.length - 1) + ' autre' + (erreurs.length > 2 ? 's' : '') + ')' : ''));
       Labo.compiler(copie);
+      // Comme les autres ajouts : un corrigé abîmé est oublié, la fiche est gardée.
+      var corrige = Labo.corrigeDe(fiche);
+      if (corrige && JSON.stringify(copie).length + JSON.stringify(corrige).length < ECHANGE.ficheMax) copie.corrige = corrige;
     } catch (erreur) {
       return mauvaise(Labo.messageErreur(erreur));
     }

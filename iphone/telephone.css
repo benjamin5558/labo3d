@@ -146,7 +146,7 @@ button, [role=tab], .retour, .bornes, .legende, .option, .vues, .temps { -webkit
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template: auto auto minmax(200px, 51fr) minmax(170px, 49fr) / minmax(0, 1fr);
+  grid-template: auto auto minmax(0, 1fr) max(var(--volets, 45%), calc(45px + env(safe-area-inset-bottom))) / minmax(0, 1fr);
   grid-template-areas: "titre" "avis" "scene" "volets";
   height: 100vh;
   height: 100dvh;
@@ -184,12 +184,14 @@ button, [role=tab], .retour, .bornes, .legende, .option, .vues, .temps { -webkit
   .telephone .temps button { padding: 0 8px; }
   .telephone .temps .pause { min-width: 78px; }
 }
-.telephone .arret:not(.vide) { bottom: 14px; }
+.telephone .arret:not(.vide) { bottom: 58px; }
 .telephone .arret { bottom: 8px; gap: 10px; padding: 6px 6px 6px 12px; font-size: 14px; }
-.telephone .volets { grid-area: volets; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--trait); background: var(--carte); }
+.telephone .volets { grid-area: volets; display: flex; flex-direction: column; min-height: 0; overflow: hidden; border-top: 1px solid var(--trait); background: var(--carte); }
 .telephone .onglets { flex: none; display: flex; border-bottom: 1px solid var(--trait); }
 .animation.telephone .onglets button { flex: 1; min-width: 0; min-height: 44px; padding: 0 2px; border-radius: 0; background: none; color: var(--gris); font-size: 15px; }
 .animation.telephone .onglets button[aria-selected=true] { box-shadow: inset 0 -3px var(--accent); color: var(--accent); font-weight: 600; }
+/* Cinq onglets : chacun prend la place de son nom. */
+.animation.telephone .onglets:has(> :nth-child(5)) button { flex: 1 1 auto; padding: 0 3px; font-size: 14px; }
 .telephone .onglets button:focus-visible { outline-offset: -3px; }
 .telephone .corps { flex: 1; position: relative; min-height: 0; }
 .telephone .volet { position: absolute; inset: 0; padding: 0 16px calc(env(safe-area-inset-bottom) + 16px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
@@ -209,6 +211,18 @@ button, [role=tab], .retour, .bornes, .legende, .option, .vues, .temps { -webkit
 .telephone .version span { white-space: normal; }
 .telephone .pret form p, .telephone .pret input { font-size: 16px; }
 .telephone .pret input { flex: 1 1 100%; height: 44px; }
+
+/* Poignée : partage l'écran entre la scène et les onglets. */
+.animation.telephone .poignee { position: relative; z-index: 2; flex: none; align-self: center; width: 100%; min-height: 0; height: 24px; margin-top: -4px; padding: 0; border: 0; border-radius: 0; background: none; touch-action: none; }
+.telephone .poignee::before { content: ""; position: absolute; top: 10px; left: 50%; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--trait-fort); }
+.telephone .poignee::after { content: ""; position: absolute; inset: -16px 0 -4px; }       /* un doigt la trouve */
+.telephone .poignee:active::before { background: var(--accent); }
+.telephone.abaisse .corps { visibility: hidden; }
+
+/* Plein écran : la scène seule, les commandes par-dessus. */
+.animation.telephone .plein-ecran { position: absolute; z-index: 2; right: 8px; bottom: 6px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--trait); border-radius: 50%; background: var(--etiquette); }
+.telephone .plein-ecran svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.telephone.agrandie .poignee, .telephone.agrandie .plein-ecran { display: none; }
 
 /* Curseurs : un pouce les attrape, un glissement vertical fait défiler. */
 .telephone .reglage { margin-bottom: 14px; grid-template-columns: 44px minmax(0, 1fr) 44px; }
@@ -254,6 +268,10 @@ button, [role=tab], .retour, .bornes, .legende, .option, .vues, .temps { -webkit
 /* Dans un onglet, déjà sur une carte : de simples traits entre les textes. */
 .telephone .dossier section { padding: 16px 0; border: 0; border-bottom: 1px solid var(--trait); border-radius: 0; background: none; }
 .telephone .dossier .verifications { order: 1; border: 0; }
+.telephone .question-corrigee > summary { min-height: 44px; }
+.telephone .reponse { padding-left: 0; }
+.telephone .reponse li .formule { margin-left: 0; }
+.telephone .corrige-liste { border: 0; }
 .telephone .equations li { grid-template-columns: minmax(0, 1fr); }
 .telephone .dossier .comparaison { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .telephone .dossier p, .telephone .dossier li { -webkit-user-select: text; user-select: text; }
@@ -275,6 +293,24 @@ button, [role=tab], .retour, .bornes, .legende, .option, .vues, .temps { -webkit
   .telephone.agrandie .arret:not(.vide) { top: auto; bottom: 34px; }
   .telephone .annonces:has(.pret > button) + .entete { margin-top: 0; }     /* colonne trop étroite pour les deux */
 }
+
+/* Dans les deux sens du téléphone, donc après les règles de l'écran couché. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .animation.telephone .poignee { display: none; }
+  .telephone.abaisse .corps { visibility: visible; }
+}
+.telephone.plein .poste { grid-template: minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: "scene"; padding: 0; }
+.telephone.plein :is(.titre, .avertissement, .volets, .poignee) { display: none; }
+.telephone.plein .centre { border: 0; }
+.telephone.plein .tableau { position: absolute; inset: 0; }
+.telephone.plein .vues { top: calc(env(safe-area-inset-top) + 8px); }
+.telephone.plein .defilement { margin: auto calc(env(safe-area-inset-right) + 12px) 0 calc(env(safe-area-inset-left) + 12px); padding: 0 12px; border: 1px solid var(--trait); border-bottom: 0; border-radius: 16px 16px 0 0; background: var(--carte); }
+.telephone.plein .temps { margin: 0 calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 12px); padding: 4px 8px 8px; border: 1px solid var(--trait); border-top: 0; border-radius: 0 0 16px 16px; background: var(--carte); }
+.telephone.plein :is(.vues, .defilement, .temps) { transition: opacity .2s, visibility .2s; }
+.telephone.plein.epure :is(.vues, .defilement, .temps) { visibility: hidden; opacity: 0; }
+.animation.telephone.plein .plein-ecran { right: calc(env(safe-area-inset-right) + 12px); bottom: calc(env(safe-area-inset-bottom) + 132px); }
+.animation.telephone.plein.epure .plein-ecran { bottom: calc(env(safe-area-inset-bottom) + 12px); }
+.telephone.plein .arret:not(.vide) { bottom: calc(env(safe-area-inset-bottom) + 186px); }
 
 @media (prefers-reduced-motion: reduce) {
   .poche *, .poche *::before, .telephone * { transition: none !important; }

@@ -100,6 +100,48 @@
     "Dimensions de la scène : plan de 2,5 m, base à 2 m du sol, poulie de rayon 10 cm.",
     "S1 part à 1,2 m du bas du plan ; l'animation s'arrête après un déplacement de 0,9 m."
   ],
+  "corrige": {
+    "niveau": "Première année d'ingénieur",
+    "cree": "2026-12-24T14:31:51Z",
+    "donnees": [
+      {"id":"m1","symbole":"m₁","nom":"masse de S1","valeur":2,"unite":"kg"},
+      {"id":"m2","symbole":"m₂","nom":"masse de S2","valeur":1.5,"unite":"kg"},
+      {"id":"alpha","symbole":"α","nom":"inclinaison du plan","valeur":30,"unite":"°"},
+      {"id":"mu","symbole":"μ","nom":"coefficient de frottement","valeur":0.1,"unite":""},
+      {"id":"g","symbole":"g","nom":"pesanteur","valeur":9.81,"unite":"m/s²"}
+    ],
+    "questions": [
+      {
+        "titre": "1) Accélération des solides",
+        "methode": "Deux solides reliés par un fil : on applique la deuxième loi de Newton à chacun séparément. Le fil inextensible impose la même accélération en norme, la poulie sans masse la même tension. Avec du frottement, il faut d'abord trouver le sens du mouvement, car la force de frottement en dépend. C'est l'étape qu'on oublie le plus souvent.",
+        "etapes": [
+          {"texte":"Référentiel terrestre, supposé galiléen. S1 : poids, réaction normale N, frottement f, tension T. S2 : poids et tension T.","formules":[]},
+          {"texte":"S1 ne quitte pas le plan : la somme des forces perpendiculaires au plan est nulle. Loi de Coulomb pour le glissement.","formules":["N = m₁·g·cos α","f = μ·N = μ·m₁·g·cos α"]},
+          {"texte":"Sens du mouvement : on compare le poids de S2 à la composante du poids de S1 le long du plan. L'écart est positif, donc S2 tend à descendre et S1 à monter.","formules":["m₂·g − m₁·g·sin α = (1,5 − 2 × 0,5) × 9,81 > 0"]},
+          {"texte":"Cet écart, environ 4,9 N, est supérieur au frottement, environ 1,7 N : le système démarre. L'énoncé ne donne qu'un coefficient : on le prend aussi pour le départ. Le frottement sur S1 est dirigé vers le bas du plan.","formules":[]},
+          {"texte":"S1, axe le long du plan vers le haut. S2, axe vertical vers le bas. Avec ces axes, les deux accélérations sont égales à a.","formules":["m₁·a = T − m₁·g·sin α − μ·m₁·g·cos α","m₂·a = m₂·g − T"]},
+          {"texte":"On additionne les deux lignes : la tension disparaît.","formules":["(m₁ + m₂)·a = m₂·g − m₁·g·sin α − μ·m₁·g·cos α","a = g·(m₂ − m₁·(sin α + μ·cos α))/(m₁ + m₂)"]}
+        ],
+        "resultats": [
+          {"id":"f","symbole":"f","application":"0,1 × 2 × 9,81 × cos(30°)","expr":"mu*m1*g*cos(alpha*pi/180)","unite":"N","decimales":2,"controle":{"mesure":"vit","instant":"1","attendu":"(m2*g-m1*g*sin(alpha*pi/180)-f)/(m1+m2)*1","parametres":{},"options":{}}},
+          {"id":"a","symbole":"a","application":"9,81 × (1,5 − 2 × (sin(30°) + 0,1 × cos(30°))) / (2 + 1,5)","expr":"g*(m2-m1*(sin(alpha*pi/180)+mu*cos(alpha*pi/180)))/(m1+m2)","unite":"m/s²","decimales":3,"controle":{"mesure":"vit","instant":"1","attendu":"a*1","parametres":{},"options":{}}}
+        ],
+        "conclusion": "L'accélération est positive, ce qui confirme le sens choisi : S1 monte et S2 descend. Elle est bien plus petite que g, car le poids de S1 et le frottement retiennent le système. Cas limite : si m₁ = 0, on trouve a = g, la chute libre de S2."
+      },
+      {
+        "titre": "2) Tension du fil",
+        "methode": "Une fois a connue, une seule des deux équations suffit. On prend celle de S2, la plus simple, car elle ne contient pas le frottement. Le piège est d'écrire T = m₂·g : ce serait vrai seulement si S2 était immobile ou à vitesse constante.",
+        "etapes": [
+          {"texte":"Équation de S2, axe vers le bas.","formules":["m₂·a = m₂·g − T","T = m₂·(g − a)"]},
+          {"texte":"Vérification possible avec S1.","formules":["T = m₁·a + m₁·g·sin α + μ·m₁·g·cos α"]}
+        ],
+        "resultats": [
+          {"id":"T","symbole":"T","application":"1,5 × (9,81 − 9,81 × (1,5 − 2 × (sin(30°) + 0,1 × cos(30°))) / (2 + 1,5))","expr":"m2*(g-a)","unite":"N","decimales":2,"controle":{"mesure":"T","instant":"0.5","attendu":"T","parametres":{},"options":{}}}
+        ],
+        "conclusion": "La tension est un peu plus petite que le poids de S2 : c'est cette différence qui fait accélérer S2 vers le bas."
+      }
+    ]
+  },
   "verifications": [
     {"nom":"Conservation de l'énergie mécanique sans frottement","type":"conservation","mesure":"Em","parametres":{"mu":0},"options":{},"duree":1,"tolerance":0.001},
     {"nom":"Accélération avec les valeurs du modèle (2 kg, 1,5 kg, 30°, μ = 0,1)","type":"valeur","mesure":"a","parametres":{},"options":{},"instant":0.5,"attendu":0.916,"tolerance":0.002},

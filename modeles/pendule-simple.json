@@ -72,6 +72,48 @@
     "Rayon d'affichage de la bille : 4 cm",
     "Amortissement réglable k, nul par défaut"
   ],
+  "corrige": {
+    "niveau": "Première année d'ingénieur",
+    "cree": "2026-12-24T14:31:51Z",
+    "donnees": [
+      {"id":"m","symbole":"m","nom":"masse","valeur":0.2,"unite":"kg"},
+      {"id":"l","symbole":"ℓ","nom":"longueur du fil","valeur":0.8,"unite":"m"},
+      {"id":"theta0","symbole":"θ₀","nom":"angle initial","valeur":40,"unite":"°"},
+      {"id":"g","symbole":"g","nom":"pesanteur","valeur":9.81,"unite":"m/s²"}
+    ],
+    "questions": [
+      {
+        "titre": "1) Équation différentielle du mouvement",
+        "methode": "La masse se déplace sur un cercle : on choisit les coordonnées polaires et la deuxième loi de Newton. On projette sur la direction tangente au cercle, parce que la tension, inconnue, n'y a pas de composante. À reconnaître : un fil tendu, un mouvement circulaire et le mot « équation différentielle ».",
+        "etapes": [
+          {"texte":"Système : la masse ponctuelle. Référentiel terrestre, supposé galiléen. Forces : le poids et la tension du fil, dirigée vers le point de suspension O. L'angle θ est compté depuis la verticale descendante.","formules":[]},
+          {"texte":"Accélération d'un mouvement circulaire de rayon ℓ. Le vecteur e_r va de O vers la masse, e_θ est tangent, dans le sens des θ croissants.","formules":["a_r = −ℓ·θ̇²","a_θ = ℓ·θ̈"]},
+          {"texte":"Projection de ΣF = m·a sur e_θ. Seul le poids intervient ; il ramène la masse vers la verticale, d'où le signe moins.","formules":["m·ℓ·θ̈ = −m·g·sin θ"]},
+          {"texte":"On simplifie par m et on divise par ℓ.","formules":["θ̈ + (g/ℓ)·sin θ = 0"]},
+          {"texte":"Vérification : pour de petits angles, sin θ ≈ θ (en radians). On retrouve un oscillateur harmonique dont la période est connue. À 40°, ce n'est qu'une approximation.","formules":["θ̈ + (g/ℓ)·θ = 0","T₀ = 2π·√(ℓ/g)"]}
+        ],
+        "resultats": [
+          {"id":"T0","symbole":"T₀ (petits angles)","application":"2 × π × √(0,8 / 9,81)","expr":"2*pi*sqrt(l/g)","unite":"s","decimales":2,"controle":{"mesure":"angle","instant":"T0/4","attendu":"0","parametres":{"theta0":5,"k":0},"options":{}}}
+        ],
+        "conclusion": "L'équation est θ̈ + (g/ℓ)·sin θ = 0. Elle ne dépend pas de la masse et n'est pas linéaire à cause du sinus. Unité : g/ℓ est en s⁻², comme θ̈."
+      },
+      {
+        "titre": "2) Tension du fil au passage par la position d'équilibre",
+        "methode": "La tension est radiale : on projette la deuxième loi de Newton sur e_r. Il manque alors la vitesse au point le plus bas, donnée par la conservation de l'énergie mécanique : la tension est perpendiculaire à la vitesse et ne travaille pas. Le piège est d'écrire T = m·g : la position est celle de l'équilibre, mais la masse y passe avec une vitesse.",
+        "etapes": [
+          {"texte":"Projection sur e_r, pour un angle θ quelconque.","formules":["−m·ℓ·θ̇² = m·g·cos θ − T","T = m·g·cos θ + m·v²/ℓ"]},
+          {"texte":"Au point le plus bas, θ = 0. On note v_b la vitesse à cet endroit.","formules":["T_b = m·g + m·v_b²/ℓ"]},
+          {"texte":"Conservation de l'énergie entre le lâcher (vitesse nulle, hauteur ℓ·(1 − cos θ₀)) et le point le plus bas.","formules":["½·m·v_b² = m·g·ℓ·(1 − cos θ₀)","v_b = √(2·g·ℓ·(1 − cos θ₀))"]},
+          {"texte":"On remplace v_b² dans la tension : la longueur du fil disparaît.","formules":["T_b = m·g + 2·m·g·(1 − cos θ₀)","T_b = m·g·(3 − 2·cos θ₀)"]}
+        ],
+        "resultats": [
+          {"id":"vb","symbole":"v_b","application":"√(2 × 9,81 × 0,8 × (1 − cos(40°)))","expr":"sqrt(2*g*l*(1-cos(theta0*pi/180)))","unite":"m/s","decimales":2,"controle":{"mesure":"vitesse","instant":"0.4626","attendu":"vb","parametres":{},"options":{}}},
+          {"id":"Tb","symbole":"T_b","application":"0,2 × 9,81 × (3 − 2 × cos(40°))","expr":"m*g*(3-2*cos(theta0*pi/180))","unite":"N","decimales":2,"controle":{"mesure":"T","instant":"0.4626","attendu":"Tb","parametres":{},"options":{}}}
+        ],
+        "conclusion": "La tension dépasse nettement le poids, parce que le fil doit aussi courber la trajectoire. Cas limite : si θ₀ = 0, la masse reste immobile et on retrouve T_b = m·g."
+      }
+    ]
+  },
   "verifications": [
     {"nom":"Conservation de l'énergie mécanique sans frottement","type":"conservation","mesure":"Em","parametres":{"k":0},"options":{},"duree":20,"tolerance":0.001},
     {"nom":"Passage à la verticale au quart de la période","type":"valeur","mesure":"angle","parametres":{},"options":{},"instant":0.4626,"attendu":0,"tolerance":0.3},

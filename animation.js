@@ -67,7 +67,7 @@
     var id = corrigee && typeof donnees.precedente === 'string' && NOM.test(donnees.precedente) ? donnees.precedente : null;
     var modele = !id && typeof donnees.modele === 'string' ? donnees.modele : null;
     if (!corrigee && !modele) return;
-    var ligne = el('p', 'version'), message = el('span', '', corrigee ? 'Version corrigée : ' + outils.premiereLigne(donnees.correction) :
+    var ligne = el('p', 'version'), message = el('span', '', corrigee ? 'Version modifiée : ' + outils.premiereLigne(donnees.correction) :
       'Copie d’un modèle prêt à l’emploi, avec tes réglages de départ.');
     if (corrigee) message.title = donnees.correction;
     ligne.appendChild(message);
@@ -147,18 +147,25 @@
     return options.ouvrir || function (adresse) { location.href = adresse; };
   }
 
-  // Remplit la rubrique « Corriger » de la page. Renvoie ce qui la suit (Labo.suivreCreations).
+  // Le corrigé ne concerne pas l'animation à changer : Claude n'a pas à le relire.
+  function sansCorrige(donnees) {
+    var copie = Object.assign({}, donnees);
+    delete copie.corrige;
+    return copie;
+  }
+
+  // Remplit la rubrique « Modifier l'animation » de la page. Renvoie ce qui la suit (Labo.suivreCreations).
   // id : celui de l'animation, ou la référence du modèle. enonce : celui de l'élève pour un modèle, ou ''.
   function monterCorrection(conteneur, section, id, donnees, enonce, options, signal) {
     var formulaire = el('form'), champ = el('textarea'), pied = el('div', 'pied');
     var etiquette = el('label', '', Labo.modeleDe(id) ?
-      'Que faut-il changer ? Claude en fera une copie corrigée dans Mes animations, le modèle ne change pas.' :
+      'Que faut-il changer ? Claude en fera une copie modifiée dans Mes animations, le modèle ne change pas.' :
       'Que faut-il changer ? Une nouvelle version sera créée, celle-ci est gardée.');
     champ.id = etiquette.htmlFor = 'correction';
     champ.rows = 2;
     champ.placeholder = 'Ajoute un frottement de l’air';
     champ.spellcheck = false;
-    var aide = el('p', 'aide'), longueur = el('p', 'longueur'), envoyer = el('button', 'principal', 'Corriger');
+    var aide = el('p', 'aide'), longueur = el('p', 'longueur'), envoyer = el('button', 'principal', 'Modifier');
     aide.append(el('kbd', '', 'Entrée'), ' envoie, ', el('kbd', '', 'Maj+Entrée'), ' va à la ligne.');
     envoyer.type = 'submit';
     pied.append(aide, longueur, envoyer);
@@ -177,7 +184,7 @@
       ouvrir: ouvrirAdresse(options),
       choix: function (texte) {
         // Une fiche sans énoncé (écrite à la main) : son titre dit de quoi il s'agit.
-        return { enonce: String(enonce || donnees.enonce || donnees.titre).trim(), fiche: donnees, correction: texte, precedente: id };
+        return { enonce: String(enonce || donnees.enonce || donnees.titre).trim(), fiche: sansCorrige(donnees), correction: texte, precedente: id };
       },
       accepte: function (sujet) { return !!sujet.correction && sujet.precedente === id; },
       reprendTout: false,
@@ -191,20 +198,243 @@
       surChangement: function () {},
       surPrete: function (resultat) {            // la rubrique est peut-être hors de l'écran
         var ligne = conteneur.querySelector('.version.neuve') || el('p', 'version neuve');
-        ligne.replaceChildren(el('span', '', 'La version corrigée est prête :'), outils.lien(resultat.titre, outils.adresse(resultat.id)));
+        ligne.replaceChildren(el('span', '', 'La version modifiée est prête :'), outils.lien(resultat.titre, outils.adresse(resultat.id)));
         conteneur.querySelector('.titre').after(ligne);
       },
       peutOuvrir: function (libre) { return libre && !utilisee; },
       textes: {
         attente: 'L’animation reste utilisable. Tu peux aussi en ouvrir une autre : le résultat t’attendra dans Mes animations.',
         garde: 'Ton message est gardé : tu pourras l’envoyer ensuite.',
-        arretee: 'Correction arrêtée. Ton message est toujours dans le champ.',
-        nonEnvoye: 'Ta correction n’a pas été envoyée : une autre fenêtre de Labo 3D suivait déjà une création. ' +
+        arretee: 'Modification arrêtée. Ton message est toujours dans le champ.',
+        nonEnvoye: 'Ta demande n’a pas été envoyée : une autre fenêtre de Labo 3D suivait déjà une création. ' +
           'Tu peux l’envoyer maintenant.',
         remettre: 'Remettre ce message dans le champ',
-        remplacer: 'L’arrêter et corriger'
+        remplacer: 'L’arrêter et modifier'
       }
     });
+  }
+
+  // --- Corrigé ---
+
+  var NIVEAUX = ['Terminale', 'Première année d’ingénieur', 'Deuxième année d’ingénieur', 'Licence de physique'];
+  var VERSIONS_MAX = 20;                     // remontées au plus, à la recherche d'un corrigé
+
+  // Le corrigé à montrer avec cette fiche : {corrige, fiche, ancien}, ou null. Une version corrigée sans corrigé montre
+  // celui de la version précédente si l'énoncé est le même ; il est alors contrôlé avec la fiche de cette version.
+  async function trouverCorrige(donnees) {
+    var fiche = donnees, vues = new Set();
+    for (var i = 0; i <= VERSIONS_MAX; i++) {
+      var corrige = Labo.corrigeDe(fiche);
+      if (corrige) return { corrige: corrige, fiche: fiche, ancien: i > 0 };
+      var id = fiche.precedente;
+      if (typeof id !== 'string' || !NOM.test(id) || vues.has(id)) return null;
+      vues.add(id);
+      try { fiche = await Labo.appeler('GET', 'animations/' + id); } catch (erreur) { return null; }
+      if (String(fiche.enonce || '').trim() !== String(donnees.enonce || '').trim()) return null;
+    }
+    return null;
+  }
+
+  // Remplit l'onglet du corrigé. trouve : voir trouverCorrige. note : phrase placée avant, ou ''.
+  // id : celui de l'animation si l'élève peut demander un corrigé, sinon null : rien n'est alors demandé à Claude.
+  // Renvoie {remplir(section), ouvrir()} pour Labo.afficherAnimation, et reprendre().
+  function monterCorrige(id, donnees, trouve, note, options, signal) {
+    var prefixe = options.prefixe || Labo.PREFIXE, memoire = Labo.memoire(prefixe), cle = 'corrige-' + id;
+    var liste = el('div'), pied = el('div', 'demande');
+    var ouvert = false, montre = null, fin = null;       // montre : {controler()} du corrigé affiché
+    var horloge = 0, arreter = null;
+    signal.addEventListener('abort', function () { clearInterval(horloge); });
+
+    function montrerCorrige() {
+      if (fin) fin.abort();
+      fin = new AbortController();
+      signal.addEventListener('abort', fin.abort.bind(fin), { signal: fin.signal });
+      liste.replaceChildren();
+      if (note) liste.append(el('p', 'note', note));
+      else if (trouve.ancien) liste.append(el('p', 'note', 'Corrigé de la version précédente de cette animation : l’énoncé est le même.'));
+      montre = Labo.montrerCorrige(liste, trouve.corrige, trouve.fiche, { signal: fin.signal });
+      if (ouvert) montre.controler();
+    }
+    // Le bouton touché vient de disparaître : le clavier reste dans l'onglet.
+    function remplacerPied(elements, cible) {
+      var ici = pied.contains(document.activeElement);
+      pied.replaceChildren.apply(pied, elements);
+      if (ici && cible) cible.focus({ preventScroll: true });
+    }
+
+    function montrerRepos() {
+      if (!trouve) {
+        montrerFormulaire();
+        return;
+      }
+      var refaire = outils.bouton('discret', 'Refaire le corrigé', function () { montrerFormulaire(); });
+      remplacerPied([refaire], refaire);
+    }
+    // avis : ce qui vient d'arriver, ou rien.
+    function montrerFormulaire(avis) {
+      var formulaire = el('form'), etiquette = el('label', '', 'Ton niveau'), choix = el('select'), ligne;
+      var retenu = memoire.lire('niveau'), valider = el('button', 'principal', trouve ? 'Refaire' : 'Corriger l’exercice');
+      NIVEAUX.forEach(function (n) { choix.append(new Option(n, n)); });
+      choix.value = NIVEAUX.includes(retenu) ? retenu : NIVEAUX[1];
+      choix.id = etiquette.htmlFor = 'niveau-corrige';
+      valider.type = 'submit';
+      ligne = outils.ligneBoutons([etiquette, choix, valider]);
+      if (trouve) ligne.append(outils.bouton('', 'Annuler', montrerRepos));
+      formulaire.append(el('p', '', trouve ? 'Claude écrira un nouveau corrigé, au niveau choisi. Celui-ci reste affiché en attendant, puis il sera remplacé.' :
+        'Claude peut corriger ton exercice question par question : méthode, calculs, résultats. La simulation contrôle ensuite les nombres.'), ligne);
+      choix.addEventListener('change', function () { memoire.ecrire('niveau', choix.value); });
+      formulaire.addEventListener('submit', function (e) {
+        e.preventDefault();
+        memoire.ecrire('niveau', choix.value);
+        lancer({ niveau: choix.value });
+      });
+      remplacerPied(avis ? [avis, formulaire] : [formulaire], trouve ? choix : valider);
+    }
+
+    // Renvoie la fonction qui annonce une étape.
+    function montrerEtapes(debut) {
+      var etapes = el('ol', 'etapes'), courante = null, duree = el('p', 'duree'), temps = el('strong');
+      etapes.setAttribute('role', 'status');
+      duree.append('Depuis ', temps, '.');
+      var boutonArret = outils.bouton('', 'Arrêter', function () {
+        boutonArret.disabled = true;
+        arreter.abort();
+      });
+      remplacerPied([etapes, outils.ligneBoutons([boutonArret, duree]),
+        el('p', 'aide', 'L’animation reste utilisable. Tu peux aussi en ouvrir une autre : le corrigé t’attendra ici.')], boutonArret);
+      function battre() {
+        var s = Math.max(0, Math.round((Date.now() - debut) / 1000));
+        temps.textContent = s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + s % 60 + ' s';
+      }
+      battre();
+      clearInterval(horloge);
+      horloge = setInterval(battre, 1000);
+      return function (texte) {
+        if (courante && courante.textContent === texte) return;
+        if (courante) {
+          courante.className = 'faite';
+          courante.removeAttribute('aria-current');
+        }
+        courante = el('li', '', texte);
+        courante.setAttribute('aria-current', 'step');
+        etapes.append(courante);
+      };
+    }
+
+    // suivi : {niveau, creation, debut, corrige}, retenu pour reprendre. corrige : reçu, il reste à l'enregistrer.
+    // Une seule fenêtre s'en occupe ; les autres attendent, puis relisent la fiche.
+    async function lancer(suivi) {
+      suivi = Object.assign({ debut: Date.now() }, suivi);
+      arreter = new AbortController();
+      var controle = arreter, etape = montrerEtapes(suivi.debut), reprise = !!(suivi.creation || suivi.corrige), obtenu = false;
+      function partir() { controle.abort('quitter'); }
+      signal.addEventListener('abort', partir);
+      etape('Claude rédige le corrigé');
+      try {
+        await navigator.locks.request(prefixe + cle, { signal: controle.signal }, async function () {
+          obtenu = true;
+          var relue = Labo.corrigeDe(await Labo.appeler('GET', 'animations/' + id));
+          // Une autre fenêtre vient de le terminer : ne pas en payer un second.
+          if (reprise ? !memoire.lire(cle) : relue && Date.parse(relue.cree) > suivi.debut) {
+            if (relue) trouve = { corrige: relue, fiche: donnees, ancien: false };
+            return;
+          }
+          await derouler(suivi, controle.signal, etape);
+        });
+        if (signal.aborted) return;
+        clearInterval(horloge);
+        if (trouve) montrerCorrige();
+        var premiere = liste.querySelector('summary'), ici = pied.contains(document.activeElement);
+        montrerRepos();
+        if (ici && premiere) premiere.focus({ preventScroll: true });
+      } catch (erreur) {
+        if (signal.aborted) return;
+        clearInterval(horloge);
+        if (obtenu) echouer(erreur, suivi, controle.signal.aborted);
+        else montrerRepos();                       // l'autre fenêtre continue
+      } finally {
+        signal.removeEventListener('abort', partir);
+      }
+    }
+    async function derouler(suivi, arret, etape) {
+      function noter() {
+        if (suivi.creation || suivi.corrige) memoire.ecrire(cle, suivi);
+        else memoire.effacer(cle);
+      }
+      if (!suivi.corrige) {
+        var resultat = await Labo.creerCorrige({
+          fiche: donnees, enonce: String(donnees.enonce || donnees.titre).trim(), niveau: suivi.niveau,
+          idCreation: suivi.creation || undefined, attente: options.attente, budgetMs: BUDGET_VERIFICATION, signal: arret,
+          surEtape: etape,
+          surId: function (creation) {
+            suivi.creation = creation;
+            noter();
+          }
+        });
+        suivi.creation = null;
+        if (resultat.impossible) {
+          noter();
+          var refus = new Labo.ErreurRelais('impossible', 'Claude ne peut pas corriger cet énoncé. ' + resultat.impossible);
+          throw refus;
+        }
+        suivi.corrige = resultat.corrige;
+        noter();
+      }
+      etape('Enregistrement');
+      var fiche = await Labo.appeler('GET', 'animations/' + id);
+      fiche.corrige = suivi.corrige;
+      await Labo.appeler('PUT', 'animations/' + id, fiche);
+      memoire.effacer(cle);
+      trouve = { corrige: suivi.corrige, fiche: donnees, ancien: false };
+    }
+    function echouer(erreur, suivi, arrete) {
+      if (arrete || erreur.code === 'arretee') {
+        memoire.effacer(cle);
+        var avis = el('p', '', 'Corrigé arrêté.');
+        avis.setAttribute('role', 'status');
+        montrerFormulaire(avis);
+        return;
+      }
+      if (erreur.code === 'impossible') {
+        montrerFormulaire(outils.alerte(Labo.messageErreur(erreur)));
+        return;
+      }
+      var principal = erreur.code === 'perimee' ? outils.boutonRecharger() :
+        outils.bouton('principal', 'Réessayer', function () { lancer({ niveau: suivi.niveau, creation: suivi.creation, corrige: suivi.corrige }); });
+      var elements = [outils.alerte(Labo.expliquerErreur(erreur)), outils.ligneBoutons([principal,
+        outils.bouton('', trouve ? 'Annuler' : 'Changer de niveau', function () {
+          memoire.effacer(cle);
+          montrerRepos();
+        })])];
+      if (erreur.detail) {
+        var details = el('details');
+        details.append(el('summary', '', 'Détails'), el('p', '', erreur.detail));
+        elements.push(details);
+      }
+      remplacerPied(elements, principal);
+    }
+
+    return {
+      remplir: function (section) {
+        section.append(liste);
+        if (trouve) montrerCorrige();
+        if (!id) return;
+        section.append(pied);
+        montrerRepos();
+      },
+      ouvrir: function () {
+        ouvert = true;
+        if (montre) montre.controler();
+      },
+      // Une création laissée en cours, ou un corrigé reçu mais pas encore enregistré.
+      reprendre: function () {
+        var suivi = id && memoire.lire(cle);
+        if (!suivi || typeof suivi !== 'object') return;
+        if (suivi.corrige && Labo.controlerCorrige(suivi.corrige, donnees).length) suivi.corrige = null;
+        if (suivi.corrige || typeof suivi.creation === 'string') lancer(suivi);
+        else memoire.effacer(cle);
+      }
+    };
   }
 
   // demande : {id}, {modele, enonce} ou {exemple}. enonce : l'élève vient d'un énoncé tapé. options, pour les tests : prefixe de la mémoire,
@@ -213,16 +443,25 @@
   Labo.ouvrirAnimation = async function (conteneur, demande, options) {
     options = options || {};
     try {
-      var donnees = await charger(demande);
+      var donnees = await charger(demande), trouve = await trouverCorrige(donnees);
       conteneur.replaceChildren();
       var fin = new AbortController(), suivi = null, prefixe = options.prefixe || Labo.PREFIXE;
       var reference = demande.modele ? Labo.referenceModele(demande.modele) : demande.id;
       var enonce = demande.modele && demande.enonce ? String(Labo.memoire(prefixe).lire('enonce-' + reference) || '').trim() : '';
+      // Seule une animation de l'élève, sur le PC, peut demander un corrigé. Un modèle montre le sien.
+      var demandable = demande.id && !options.telephone, corrige = null;
+      if (trouve || demandable) {
+        corrige = monterCorrige(demandable ? demande.id : null, donnees, trouve, !enonce ? '' : options.telephone ?
+          'Ce corrigé répond à l’énoncé type, pas au tien : les questions et les valeurs peuvent être différentes.' :
+          'Ce corrigé répond à l’énoncé type, pas au tien. Pour obtenir celui de ton exercice, clique sur « Garder dans Mes animations ».', options, fin.signal);
+        corrige.titre = demande.modele ? 'Corrigé de l’énoncé type' : 'Corrigé';
+      }
       var animation = Labo.afficherAnimation(conteneur, donnees, reference ? {
         telephone: options.telephone,
         corriger: options.telephone ? null : function (section) { suivi = monterCorrection(conteneur, section, reference, donnees, enonce, options, fin.signal); },
-        modele: demande.modele ? { enonce: enonce } : null
-      } : { telephone: options.telephone });
+        modele: demande.modele ? { enonce: enonce } : null,
+        corrige: corrige
+      } : { telephone: options.telephone, corrige: corrige });
       conteneur.querySelector('.titre, .erreur').prepend(lienRetour(demande.modele, options.telephone));
       if (animation.moteur) {
         document.title = donnees.titre + ' – Labo 3D';
@@ -230,6 +469,7 @@
         else montrerVersion(conteneur, donnees);
         if (demande.id) prendreVignette(animation, reference, prefixe, fin.signal);
         if (suivi) suivi.reprendre();
+        if (corrige) corrige.reprendre();
       }
       return { moteur: animation.moteur, detruire: function () { fin.abort(); animation.detruire(); } };
     } catch (erreur) {

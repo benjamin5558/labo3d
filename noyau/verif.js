@@ -181,26 +181,34 @@
     });
   }
 
-  // Même résultat que Labo.verifier, calculé par tranches de « budgetMs ». Après
-  // « budgetTotalMs », ce qui reste est marqué « incomplete » (et ok: false). « signal » interrompt.
+  // Déroule un générateur par tranches de « budgetMs », la page dessine entre deux. {fini, valeur} : fini est faux si
+  // « budgetTotalMs » est épuisé. « signal » interrompt.
+  Labo.calculerParTranches = async function (calcul, options) {
+    var reglages = Object.assign({ budgetMs: 12, budgetTotalMs: 30000 }, options);
+    var fin = performance.now() + reglages.budgetTotalMs;
+    var debutTranche = -Infinity, etape = { done: false };
+    while (!etape.done && performance.now() < fin) {
+      if (performance.now() - debutTranche >= reglages.budgetMs) {
+        await souffler();
+        if (reglages.signal) reglages.signal.throwIfAborted();
+        debutTranche = performance.now();
+      }
+      etape = calcul.next();
+    }
+    return { fini: !!etape.done, valeur: etape.value };
+  };
+
+  // Même résultat que Labo.verifier, calculé par tranches. Après « budgetTotalMs », ce qui reste est
+  // marqué « incomplete » (et ok: false).
   Labo.verifierParTranches = async function (fiche, options) {
     var reglages = Object.assign({ budgetMs: 12, budgetTotalMs: 30000 }, options);
     var fin = performance.now() + reglages.budgetTotalMs;
-    var debutTranche = -Infinity;
     var resultats = [];
 
     for (var tache of taches(fiche)) {
-      var calcul = essayer(tache.nom, tache.controle);
-      var etape = { done: false };
-      while (!etape.done && performance.now() < fin) {
-        if (performance.now() - debutTranche >= reglages.budgetMs) {
-          await souffler();
-          if (reglages.signal) reglages.signal.throwIfAborted();
-          debutTranche = performance.now();
-        }
-        etape = calcul.next();
-      }
-      resultats.push(etape.done ? etape.value : {
+      var fait = await Labo.calculerParTranches(essayer(tache.nom, tache.controle),
+        Object.assign({}, reglages, { budgetTotalMs: fin - performance.now() }));
+      resultats.push(fait.fini ? fait.valeur : {
         nom: tache.nom,
         ok: false,
         incomplete: true,        // à court de temps : rien de faux n'a été trouvé

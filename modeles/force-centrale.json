@@ -99,6 +99,62 @@
     "Dimensions de l'appareil : table de 3,15 m, fil de 2,38 m, boîte de 0,86 m sur 0,24 m",
     "Coefficient d'amortissement γ = 4,8 N·s/m"
   ],
+  "corrige": {
+    "niveau": "Première année d'ingénieur",
+    "cree": "2026-12-24T14:31:51Z",
+    "donnees": [
+      {"id":"m","symbole":"m","nom":"masse de la bille (valeur de l'animation)","valeur":0.5,"unite":"kg"},
+      {"id":"M","symbole":"M","nom":"masse de la boîte (valeur de l'animation)","valeur":1,"unite":"kg"},
+      {"id":"dM","symbole":"ΔM","nom":"sable ajouté (valeur choisie)","valeur":1,"unite":"kg"},
+      {"id":"r0","symbole":"r₀","nom":"rayon du cercle de départ (valeur de l'animation)","valeur":1,"unite":"m"},
+      {"id":"g","symbole":"g","nom":"pesanteur","valeur":9.81,"unite":"m/s²"}
+    ],
+    "questions": [
+      {
+        "titre": "1) Avant le sable : vitesse angulaire du mouvement circulaire (question choisie)",
+        "methode": "L'énoncé demande seulement d'« étudier le mouvement » : on le découpe en trois questions choisies. Il ne donne pas de valeurs : on calcule en lettres, puis avec celles de l'animation. Au départ, la boîte est immobile et la bille tourne en cercle : on applique la deuxième loi de Newton à chacune. Le fil sans masse transmet la même tension des deux côtés de l'œillet.",
+        "etapes": [
+          {"texte":"Référentiel terrestre, supposé galiléen. La boîte est immobile : la tension du fil compense son poids.","formules":["T₀ = M·g"]},
+          {"texte":"Bille : le poids et la réaction de la table se compensent. Il reste la tension, dirigée vers O. Le mouvement est circulaire uniforme, d'accélération r₀·ω₀² vers O.","formules":["m·r₀·ω₀² = T₀","m·r₀·ω₀² = M·g","ω₀ = √(M·g/(m·r₀))"]}
+        ],
+        "resultats": [
+          {"id":"w0","symbole":"ω₀","application":"√(1 × 9,81 / (0,5 × 1))","expr":"sqrt(M*g/(m*r0))","unite":"rad/s","decimales":2,"controle":{"mesure":"omega","instant":"2","attendu":"w0","parametres":{"dM":0},"options":{}}}
+        ],
+        "conclusion": "Le poids de la boîte joue le rôle de force qui retient la bille sur son cercle. Une boîte plus lourde impose une rotation plus rapide pour garder le même rayon."
+      },
+      {
+        "titre": "2) Pendant qu'on verse : grandeur conservée et équation du rayon (question choisie)",
+        "methode": "La tension est toujours dirigée vers le point fixe O : c'est une force centrale. Son moment en O est nul, donc le théorème du moment cinétique donne une constante du mouvement. À reconnaître : un fil qui passe par un trou, une planète, un satellite. L'énergie, elle, n'est pas conservée pendant le versement, car on ajoute de la matière.",
+        "etapes": [
+          {"texte":"Théorème du moment cinétique en O pour la bille, en coordonnées polaires. Poids et réaction se compensent, et la tension passe par O.","formules":["dL/dt = 0","L = m·r²·θ̇ = m·r₀²·ω₀"]},
+          {"texte":"On en tire la vitesse angulaire pour un rayon quelconque : la bille accélère quand le rayon diminue.","formules":["θ̇ = ω₀·(r₀/r)²"]},
+          {"texte":"Bille, projection sur la direction radiale.","formules":["m·(r̈ − r·θ̇²) = −T"]},
+          {"texte":"Boîte et sable, masse M′ = M + ΔM. Le fil est inextensible : quand r augmente, la boîte monte d'autant. On suppose que le sable arrive à la vitesse de la boîte.","formules":["M′·r̈ = T − M′·g"]},
+          {"texte":"On additionne les deux équations pour éliminer T, puis on remplace θ̇ grâce à L.","formules":["(m + M′)·r̈ = m·r·θ̇² − M′·g","(m + M′)·r̈ = L²/(m·r³) − M′·g"]}
+        ],
+        "resultats": [
+          {"id":"Lz","symbole":"L","application":"0,5 × 1² × √(1 × 9,81 / (0,5 × 1))","expr":"m*r0^2*w0","unite":"kg·m²/s","decimales":3,"controle":{"mesure":"L","instant":"5","attendu":"Lz","parametres":{"dM":1},"options":{}}}
+        ],
+        "conclusion": "Le moment cinétique reste constant quelle que soit la façon de verser le sable. Le rayon obéit à une équation à une seule variable : le terme en 1/r³ repousse la bille, le poids de la boîte l'attire."
+      },
+      {
+        "titre": "3) Après le versement : nouveau cercle (question choisie)",
+        "methode": "« Lentement » est le mot important : la bille passe par une suite de mouvements presque circulaires, avec r̈ négligeable à chaque instant. On combine donc la condition du cercle (question 1, avec la nouvelle masse) et la conservation de L (question 2).",
+        "etapes": [
+          {"texte":"Condition du cercle de rayon r₁ avec la masse M′ = M + ΔM : r̈ = 0 dans l'équation du rayon.","formules":["L²/(m·r₁³) = M′·g"]},
+          {"texte":"La même relation est vraie au départ, avec le même L.","formules":["L²/(m·r₀³) = M·g"]},
+          {"texte":"On divise la seconde ligne par la première.","formules":["(r₁/r₀)³ = M/(M + ΔM)","r₁ = r₀·(M/(M + ΔM))^(1/3)"]},
+          {"texte":"Conservation de L pour la vitesse angulaire, puis tension du fil sur le nouveau cercle.","formules":["ω₁ = ω₀·(r₀/r₁)²","ω₁ = ω₀·((M + ΔM)/M)^(2/3)","T₁ = (M + ΔM)·g"]}
+        ],
+        "resultats": [
+          {"id":"r1","symbole":"r₁","application":"1 × (1 / (1 + 1))^(1 / 3)","expr":"r0*(M/(M+dM))^(1/3)","unite":"m","decimales":3,"controle":{"mesure":"r","instant":"15","attendu":"r1","parametres":{"dM":1},"options":{"frottement":true}}},
+          {"id":"w1","symbole":"ω₁","application":"√(1 × 9,81 / (0,5 × 1)) × ((1 + 1) / 1)^(2 / 3)","expr":"w0*(r0/r1)^2","unite":"rad/s","decimales":2,"controle":{"mesure":"omega","instant":"15","attendu":"w1","parametres":{"dM":1},"options":{"frottement":true}}},
+          {"id":"T1","symbole":"T₁","application":"(1 + 1) × 9,81","expr":"(M+dM)*g","unite":"N","decimales":2,"controle":{"mesure":"T","instant":"15","attendu":"T1","parametres":{"dM":1},"options":{"frottement":true}}}
+        ],
+        "conclusion": "La bille se rapproche de l'œillet et tourne plus vite, comme un patineur qui ramène les bras. Si on versait tout d'un coup, le rayon oscillerait autour de r₁. C'est ce que montre l'animation avant que l'amortissement radial, ajouté au modèle, n'éteigne ces oscillations. Cas limite : sans sable, r₁ = r₀."
+      }
+    ]
+  },
   "verifications": [
     {"nom":"Conservation du moment cinétique","type":"conservation","mesure":"L","parametres":{"dM":1.5},"options":{"frottement":false},"duree":20,"tolerance":0.001},
     {"nom":"Conservation de l'énergie sans frottement","type":"conservation","mesure":"E","parametres":{"dM":1.5},"options":{"frottement":false},"duree":20,"tolerance":0.001},

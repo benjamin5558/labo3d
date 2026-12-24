@@ -89,6 +89,56 @@
     "Angle initial et vitesse initiale réglables (20° et 0 par défaut)",
     "Amortissement réglable k, nul par défaut"
   ],
+  "corrige": {
+    "niveau": "Première année d'ingénieur",
+    "cree": "2026-12-24T14:31:51Z",
+    "donnees": [
+      {"id":"m","symbole":"m","nom":"masse de l'anneau","valeur":0.02,"unite":"kg"},
+      {"id":"R","symbole":"R","nom":"rayon du cerceau","valeur":0.15,"unite":"m"},
+      {"id":"w1","symbole":"ω₁","nom":"première vitesse de rotation","valeur":10,"unite":"rad/s"},
+      {"id":"w2","symbole":"ω₂","nom":"seconde vitesse de rotation","valeur":6,"unite":"rad/s"},
+      {"id":"g","symbole":"g","nom":"pesanteur","valeur":9.81,"unite":"m/s²"}
+    ],
+    "questions": [
+      {
+        "titre": "1) Positions d'équilibre selon la valeur de ω",
+        "methode": "On cherche une position où l'anneau est immobile par rapport au cerceau : on se place donc dans le référentiel du cerceau. Il tourne, il n'est pas galiléen, et il faut ajouter les forces d'inertie. « Équilibre dans un objet qui tourne à vitesse constante » est le signal de cette méthode. On projette ensuite sur la tangente au cerceau, parce que la réaction, inconnue, n'y a pas de composante.",
+        "etapes": [
+          {"texte":"Système : l'anneau, point matériel de masse m. Référentiel : le cerceau, en rotation uniforme autour de la verticale. Forces : le poids, la réaction du cerceau (sans frottement, donc perpendiculaire à la tangente), la force d'inertie d'entraînement (centrifuge) et la force de Coriolis.","formules":[]},
+          {"texte":"L'anneau est à la distance R·sin θ de l'axe. La force centrifuge est horizontale et s'éloigne de l'axe. La force de Coriolis est perpendiculaire au plan du cerceau : elle n'intervient pas le long de la tangente.","formules":["F_ie = m·ω²·R·sin θ"]},
+          {"texte":"On projette la deuxième loi de Newton sur le vecteur tangent e_θ, dirigé dans le sens des θ croissants.","formules":["poids : −m·g·sin θ","force centrifuge : m·ω²·R·sin θ·cos θ","m·R·θ̈ = m·ω²·R·sin θ·cos θ − m·g·sin θ"]},
+          {"texte":"À l'équilibre θ̈ = 0. On factorise, sans diviser par sin θ : on perdrait des solutions.","formules":["sin θ·(R·ω²·cos θ − g) = 0"]},
+          {"texte":"Premier cas : sin θ = 0. L'anneau est en bas ou en haut du cerceau, quelle que soit ω.","formules":["θ = 0","θ = 180°"]},
+          {"texte":"Second cas : la parenthèse est nulle. Un cosinus ne dépasse pas 1, donc cette solution n'existe que si ω est assez grande.","formules":["cos θ_e = g/(R·ω²)","g/(R·ω²) < 1  ⇔  ω > ω_c","ω_c = √(g/R)"]},
+          {"texte":"On compare les deux vitesses de l'énoncé à ω_c. Pour 10 rad/s, on est au-dessus : il y a quatre équilibres, 0, 180°, +θ_e et −θ_e. Pour 6 rad/s, on est au-dessous : il ne reste que 0 et 180°.","formules":[]}
+        ],
+        "resultats": [
+          {"id":"wc","symbole":"ω_c","application":"√(9,81 / 0,15)","expr":"sqrt(g/R)","unite":"rad/s","decimales":2,"controle":{"mesure":"angle","instant":"0.25","attendu":"2*cos(0.25*sqrt(wc^2-w2^2))","parametres":{"w":6,"theta0":2,"u0":0,"k":0},"options":{}}},
+          {"id":"thetae","symbole":"θ_e (pour 10 rad/s)","application":"arccos(9,81 / (0,15 × 10²))","expr":"acos(g/(R*w1^2))*180/pi","unite":"°","decimales":1,"controle":{"mesure":"angle","instant":"5","attendu":"thetae","parametres":{"w":10,"theta0":20,"u0":0,"k":5},"options":{}}}
+        ],
+        "conclusion": "Sous la vitesse critique ω_c, seuls le bas et le haut du cerceau sont des équilibres. Au-dessus, deux positions symétriques ±θ_e apparaissent. Cas limite : si ω devient très grande, cos θ_e tend vers 0 et l'anneau monte vers l'horizontale du centre, sans jamais l'atteindre. La masse n'intervient pas."
+      },
+      {
+        "titre": "2) Stabilité des positions d'équilibre",
+        "methode": "Dans le référentiel du cerceau, le poids et la force centrifuge dérivent chacun d'une énergie potentielle, et les autres forces ne travaillent pas. On étudie donc l'énergie potentielle totale : un équilibre est stable si elle y est minimale (dérivée seconde positive), instable si elle y est maximale. C'est la méthode à prendre dès qu'il n'y a qu'une variable de position et pas de frottement.",
+        "etapes": [
+          {"texte":"Énergie potentielle totale : celle du poids, plus celle de la force centrifuge pour un point à la distance R·sin θ de l'axe.","formules":["E_p(θ) = m·g·R·(1 − cos θ) − ½·m·ω²·R²·sin²θ"]},
+          {"texte":"La dérivée première redonne les équilibres de la question 1.","formules":["E_p′(θ) = m·R·sin θ·(g − R·ω²·cos θ)"]},
+          {"texte":"On dérive encore, puis on divise par m·R², qui est positif : le signe ne change pas. On note K cette quantité, en s⁻².","formules":["E_p″(θ) = m·R·(g·cos θ − R·ω²·cos 2θ)","K(θ) = (g/R)·cos θ − ω²·cos 2θ"]},
+          {"texte":"En bas du cerceau, le signe dépend de ω : stable si ω < ω_c, instable si ω > ω_c.","formules":["K(0) = g/R − ω² = ω_c² − ω²"]},
+          {"texte":"En haut du cerceau, la quantité est toujours négative : équilibre toujours instable.","formules":["K(180°) = −g/R − ω² < 0"]},
+          {"texte":"En ±θ_e, on remplace g/R par ω²·cos θ_e et cos 2θ_e par 2·cos²θ_e − 1. La quantité est positive : ces équilibres sont stables dès qu'ils existent.","formules":["K(θ_e) = ω²·cos²θ_e − ω²·(2·cos²θ_e − 1)","K(θ_e) = ω²·(1 − cos²θ_e)","K(θ_e) = ω²·sin²θ_e > 0"]},
+          {"texte":"Sens de K : pour un petit écart ε autour de l'équilibre, l'équation du mouvement devient celle ci-dessous. Si K > 0, l'anneau oscille avec la période 2π/√K. Si K < 0, l'écart grandit de façon exponentielle.","formules":["ε̈ + K·ε = 0"]}
+        ],
+        "resultats": [
+          {"id":"K10","symbole":"K(0) pour 10 rad/s","application":"9,81 / 0,15 − 10²","expr":"g/R-w1^2","unite":"s⁻²","decimales":1,"controle":{"mesure":"angle","instant":"0.3","attendu":"(exp(0.3*sqrt(-K10))+exp(-0.3*sqrt(-K10)))/2","parametres":{"w":10,"theta0":1,"u0":0,"k":0},"options":{}}},
+          {"id":"Ke","symbole":"K(θ_e) pour 10 rad/s","application":"10² × (1 − (9,81 / (0,15 × 10²))²)","expr":"w1^2*(1-(g/(R*w1^2))^2)","unite":"s⁻²","decimales":1,"controle":{"mesure":"vit","instant":"0.4","attendu":"-(50-thetae)*pi/180*sqrt(Ke)*sin(0.4*sqrt(Ke))","parametres":{"w":10,"theta0":50,"u0":0,"k":0},"options":{}}},
+          {"id":"K6","symbole":"K(0) pour 6 rad/s","application":"9,81 / 0,15 − 6²","expr":"g/R-w2^2","unite":"s⁻²","decimales":1,"controle":{"mesure":"angle","instant":"0.3","attendu":"2*cos(0.3*sqrt(K6))","parametres":{"w":6,"theta0":2,"u0":0,"k":0},"options":{}}}
+        ],
+        "conclusion": "À 10 rad/s, le bas du cerceau est instable et l'anneau oscille autour de +θ_e ou de −θ_e. À 6 rad/s, seul le bas est stable. Le haut est toujours instable. Quand ω dépasse ω_c, l'équilibre du bas perd sa stabilité au moment exact où les deux autres apparaissent."
+      }
+    ]
+  },
   "verifications": [
     {"nom":"Conservation de l'énergie dans le référentiel du cerceau","type":"conservation","mesure":"E","parametres":{"k":0},"options":{},"duree":5,"tolerance":0.001},
     {"nom":"Petite oscillation près du bas à ω = 6 rad/s","type":"valeur","mesure":"angle","parametres":{"w":6,"theta0":1,"u0":0,"k":0},"options":{},"instant":0.5794,"attendu":-1,"tolerance":0.01},

@@ -76,6 +76,46 @@
     "Rail de 2,8 m, à 30 cm au-dessus du sol",
     "Au départ, les centres des chariots sont distants de 1 m"
   ],
+  "corrige": {
+    "niveau": "Première année d'ingénieur",
+    "cree": "2026-12-24T14:31:51Z",
+    "donnees": [
+      {"id":"m1","symbole":"m₁","nom":"masse du chariot A","valeur":0.4,"unite":"kg"},
+      {"id":"m2","symbole":"m₂","nom":"masse du chariot B","valeur":0.2,"unite":"kg"},
+      {"id":"v1","symbole":"v₁","nom":"vitesse de A avant le choc","valeur":1.5,"unite":"m/s"}
+    ],
+    "questions": [
+      {
+        "titre": "1) Choc parfaitement élastique : vitesses après le choc",
+        "methode": "Pendant un choc, les forces de contact sont inconnues : on n'utilise pas ΣF = m·a sur chaque chariot. On étudie le système {A + B}, dont la quantité de mouvement se conserve, car les forces extérieures (poids et coussin d'air) se compensent. « Parfaitement élastique » ajoute une seconde équation : l'énergie cinétique totale se conserve aussi. Deux inconnues, deux équations.",
+        "etapes": [
+          {"texte":"Système {A + B}, référentiel terrestre supposé galiléen, axe x dans le sens de v₁. On note v_A et v_B les vitesses algébriques après le choc. B est immobile avant.","formules":["m₁·v₁ = m₁·v_A + m₂·v_B","½·m₁·v₁² = ½·m₁·v_A² + ½·m₂·v_B²"]},
+          {"texte":"On regroupe les termes de chaque chariot et on factorise la différence de carrés.","formules":["m₁·(v₁ − v_A) = m₂·v_B","m₁·(v₁ − v_A)·(v₁ + v_A) = m₂·v_B²"]},
+          {"texte":"On divise la seconde ligne par la première. C'est permis, car v_B n'est pas nulle : il y a bien eu un choc.","formules":["v₁ + v_A = v_B"]},
+          {"texte":"On remplace v_B dans la conservation de la quantité de mouvement.","formules":["m₁·v₁ = m₁·v_A + m₂·(v₁ + v_A)","(m₁ − m₂)·v₁ = (m₁ + m₂)·v_A","v_A = (m₁ − m₂)·v₁/(m₁ + m₂)","v_B = v₁ + v_A = 2·m₁·v₁/(m₁ + m₂)"]}
+        ],
+        "resultats": [
+          {"id":"vA","symbole":"v_A","application":"(0,4 − 0,2) × 1,5 / (0,4 + 0,2)","expr":"(m1-m2)*v1/(m1+m2)","unite":"m/s","decimales":2,"controle":{"mesure":"vitA","instant":"0.8","attendu":"vA","parametres":{},"options":{"colle":false}}},
+          {"id":"vB","symbole":"v_B","application":"2 × 0,4 × 1,5 / (0,4 + 0,2)","expr":"2*m1*v1/(m1+m2)","unite":"m/s","decimales":2,"controle":{"mesure":"vitB","instant":"0.8","attendu":"vB","parametres":{},"options":{"colle":false}}}
+        ],
+        "conclusion": "Les deux chariots partent dans le même sens et B va plus vite que A. A garde le sens de son mouvement parce qu'il est le plus lourd. Cas limite : si les masses étaient égales, A s'arrêterait et B repartirait avec la vitesse v₁."
+      },
+      {
+        "titre": "2) Chariots accrochés : vitesse commune et énergie cinétique perdue",
+        "methode": "« Restent accrochés » signifie choc mou : les deux vitesses finales sont égales. Il n'y a plus qu'une inconnue, et la conservation de la quantité de mouvement suffit. Surtout, n'écris pas la conservation de l'énergie cinétique : elle est fausse ici, et c'est justement la perte que l'on demande.",
+        "etapes": [
+          {"texte":"Conservation de la quantité de mouvement du système {A + B}, avec la vitesse commune V.","formules":["m₁·v₁ = (m₁ + m₂)·V","V = m₁·v₁/(m₁ + m₂)"]},
+          {"texte":"Énergie cinétique avant et après le choc.","formules":["E₁ = ½·m₁·v₁²","E₂ = ½·(m₁ + m₂)·V² = ½·m₁²·v₁²/(m₁ + m₂)"]},
+          {"texte":"Énergie perdue : la différence, que l'on factorise.","formules":["E_perdue = ½·m₁·v₁²·(1 − m₁/(m₁ + m₂))","E_perdue = ½·v₁²·m₁·m₂/(m₁ + m₂)"]}
+        ],
+        "resultats": [
+          {"id":"V","symbole":"V","application":"0,4 × 1,5 / (0,4 + 0,2)","expr":"m1*v1/(m1+m2)","unite":"m/s","decimales":2,"controle":{"mesure":"vitB","instant":"0.8","attendu":"V","parametres":{},"options":{"colle":true}}},
+          {"id":"dE","symbole":"E_perdue","application":"0,5 × 1,5² × 0,4 × 0,2 / (0,4 + 0,2)","expr":"0.5*v1^2*m1*m2/(m1+m2)","unite":"J","decimales":3,"controle":{"mesure":"Ec","instant":"0.8","attendu":"0.5*m1*v1^2-dE","parametres":{},"options":{"colle":true}}}
+        ],
+        "conclusion": "Un tiers de l'énergie cinétique de départ est perdu : la fraction perdue vaut m₂/(m₁ + m₂). Elle est transformée en déformation, en chaleur et en bruit dans l'accrochage. La quantité de mouvement, elle, est entièrement conservée."
+      }
+    ]
+  },
   "verifications": [
     {"nom":"Quantité de mouvement conservée, choc élastique","type":"conservation","mesure":"p","parametres":{},"options":{"colle":false},"duree":1,"tolerance":0.001},
     {"nom":"Quantité de mouvement conservée, chariots accrochés","type":"conservation","mesure":"p","parametres":{},"options":{"colle":true},"duree":1.6,"tolerance":0.001},

@@ -220,6 +220,7 @@
   Labo.copierModele = function (donnees, choix) {
     var copie = JSON.parse(JSON.stringify(donnees)), p = {}, o = {};
     delete copie.motsCles;
+    if (!Labo.corrigeDe(copie)) delete copie.corrige;
     copie.titre = choix.titre || copie.titre;
     copie.enonce = choix.enonce || copie.enonce;
     copie.modele = choix.modele;
@@ -230,7 +231,20 @@
       v.parametres = Object.assign({}, p, v.parametres);
       v.options = Object.assign({}, o, v.options);
     });
+    // Le corrigé répond à l'énoncé type : il ne suit pas un autre énoncé. Ses contrôles gardent aussi les réglages du modèle.
+    if (copie.corrige && String(copie.enonce).trim() !== String(donnees.enonce).trim()) delete copie.corrige;
+    if (copie.corrige) copie.corrige.questions.forEach(function (q) {
+      q.resultats.forEach(function (r) {
+        if (!r.controle) return;
+        r.controle.parametres = Object.assign({}, p, r.controle.parametres);
+        r.controle.options = Object.assign({}, o, r.controle.options);
+      });
+    });
     return copie;
+  };
+  // Le corrigé d'une fiche s'il est utilisable, sinon null.
+  Labo.corrigeDe = function (donnees) {
+    return donnees.corrige && !Labo.controlerCorrige(donnees.corrige, donnees).length ? donnees.corrige : null;
   };
   // Enregistre une fiche neuve sous ce nom. suffixe : le même pour un second essai, qui ne fait pas de double.
   Labo.garderFiche = async function (fiche, suffixe) {

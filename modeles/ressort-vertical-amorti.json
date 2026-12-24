@@ -77,6 +77,94 @@
     "Plages des réglages, dont λ = 0 pour comparer sans frottement",
     "Animation ralentie : 1 s d'écran représente 0,3 s"
   ],
+  "corrige": {
+    "niveau": "Première année d'ingénieur",
+    "cree": "2026-12-24T14:31:51Z",
+    "donnees": [
+      {"id":"m","symbole":"m","nom":"masse","valeur":0.5,"unite":"kg"},
+      {"id":"k","symbole":"k","nom":"raideur du ressort","valeur":50,"unite":"N/m"},
+      {"id":"l0","symbole":"ℓ₀","nom":"longueur à vide","valeur":0.2,"unite":"m"},
+      {"id":"x0","symbole":"x₀","nom":"écart initial vers le bas","valeur":0.05,"unite":"m"},
+      {"id":"lam1","symbole":"λ₁","nom":"premier coefficient de frottement","valeur":1,"unite":"kg/s"},
+      {"id":"lam2","symbole":"λ₂","nom":"second coefficient de frottement","valeur":25,"unite":"kg/s"},
+      {"id":"g","symbole":"g","nom":"pesanteur","valeur":9.81,"unite":"m/s²"}
+    ],
+    "questions": [
+      {
+        "titre": "1) Allongement à l'équilibre",
+        "methode": "À l'équilibre, la vitesse est nulle : le frottement fluide disparaît et la somme des forces est nulle. Il reste le poids et la force de rappel du ressort. Attention, le ressort s'étire à partir de sa longueur à vide : c'est l'allongement qui compte, pas la longueur.",
+        "etapes": [
+          {"texte":"Système : la masse. Référentiel terrestre, supposé galiléen. Axe vertical dirigé vers le bas. On note Δℓ l'allongement.","formules":["m·g − k·Δℓ = 0","Δℓ = m·g/k"]},
+          {"texte":"Longueur du ressort à l'équilibre. On multiplie par 100 pour avoir des centimètres.","formules":["ℓₑ = ℓ₀ + m·g/k"]}
+        ],
+        "resultats": [
+          {"id":"dl","symbole":"Δℓ","application":"100 × 0,5 × 9,81 / 50","expr":"100*m*g/k","unite":"cm","decimales":2,"controle":{"mesure":"dl","instant":"3","attendu":"dl","parametres":{"lambda":10},"options":{"critique":false}}},
+          {"id":"leq","symbole":"ℓₑ","application":"100 × (0,2 + 0,5 × 9,81 / 50)","expr":"100*(l0+m*g/k)","unite":"cm","decimales":2,"controle":{"mesure":"dl","instant":"3","attendu":"leq-100*l0","parametres":{"lambda":10},"options":{"critique":false}}}
+        ],
+        "conclusion": "Le ressort s'allonge d'une dizaine de centimètres. Plus la masse est grande ou le ressort souple, plus il s'allonge. Le frottement ne change pas la position d'équilibre."
+      },
+      {
+        "titre": "2) Équation du mouvement",
+        "methode": "On applique la deuxième loi de Newton sur l'axe vertical. L'astuce est de repérer la masse par son écart x à la position d'équilibre, et non par la longueur du ressort : le poids se simplifie alors avec l'allongement d'équilibre. On obtient l'équation d'un oscillateur amorti.",
+        "etapes": [
+          {"texte":"Trois forces sur l'axe dirigé vers le bas : le poids, la force du ressort dont l'allongement est Δℓ + x, et le frottement −λ·ẋ.","formules":["m·ẍ = m·g − k·(Δℓ + x) − λ·ẋ"]},
+          {"texte":"D'après la question 1, m·g = k·Δℓ : ces deux termes se simplifient.","formules":["m·ẍ + λ·ẋ + k·x = 0"]},
+          {"texte":"Forme canonique : on divise par m et on pose la pulsation propre ω₀ et le coefficient d'amortissement δ.","formules":["ẍ + 2·δ·ẋ + ω₀²·x = 0","ω₀ = √(k/m)","δ = λ/(2·m)"]},
+          {"texte":"Conditions initiales.","formules":["x(0) = x₀","ẋ(0) = 0"]}
+        ],
+        "resultats": [
+          {"id":"w0","symbole":"ω₀","application":"√(50 / 0,5)","expr":"sqrt(k/m)","unite":"rad/s","decimales":2,"controle":{"mesure":"x","instant":"0.15","attendu":"100*x0*cos(0.15*w0)","parametres":{"lambda":0},"options":{"critique":false}}}
+        ],
+        "conclusion": "L'équation est m·ẍ + λ·ẋ + k·x = 0. La pesanteur n'y figure plus : elle fixe seulement la position d'équilibre. Vérification : sans frottement, on retrouve l'oscillateur harmonique de période 2π/ω₀."
+      },
+      {
+        "titre": "3a) Mouvement pour λ = 1 kg/s",
+        "methode": "La nature du mouvement se lit sur l'équation caractéristique r² + 2·δ·r + ω₀² = 0, donc sur le signe de δ² − ω₀². S'il est négatif, les racines sont complexes : le régime est pseudo-périodique. On écrit alors la solution générale et on trouve les deux constantes avec les conditions initiales.",
+        "etapes": [
+          {"texte":"On compare δ₁ = λ₁/(2·m) à ω₀. Ici δ₁ < ω₀ : l'amortissement est faible.","formules":["r = −δ₁ ± i·Ω","Ω = √(ω₀² − δ₁²)"]},
+          {"texte":"Solution générale, puis conditions initiales.","formules":["x(t) = e^(−δ₁·t)·(A·cos(Ω·t) + B·sin(Ω·t))","x(0) = x₀  ⇒  A = x₀","ẋ(0) = 0  ⇒  −δ₁·A + Ω·B = 0  ⇒  B = δ₁·x₀/Ω"]},
+          {"texte":"La masse oscille autour de l'équilibre avec une pseudo-période T, et l'amplitude diminue de façon exponentielle.","formules":["x(t) = x₀·e^(−δ₁·t)·(cos(Ω·t) + (δ₁/Ω)·sin(Ω·t))","T = 2π/Ω"]},
+          {"texte":"Après une pseudo-période, le cosinus vaut 1 et le sinus 0 : l'écart est simplement multiplié par e^(−δ₁·T).","formules":["x(T) = x₀·e^(−δ₁·T)"]}
+        ],
+        "resultats": [
+          {"id":"d1","symbole":"δ₁","application":"1 / (2 × 0,5)","expr":"lam1/(2*m)","unite":"s⁻¹","decimales":2,"controle":{"mesure":"x","instant":"0.6","attendu":"100*x0*exp(-0.6*d1)*(cos(0.6*sqrt(w0^2-d1^2))+d1/sqrt(w0^2-d1^2)*sin(0.6*sqrt(w0^2-d1^2)))","parametres":{"lambda":1},"options":{"critique":false}}},
+          {"id":"Tp","symbole":"T","application":"2 × π / √(50 / 0,5 − (1 / (2 × 0,5))²)","expr":"2*pi/sqrt(w0^2-d1^2)","unite":"s","decimales":3,"controle":{"mesure":"vit","instant":"Tp/2","attendu":"0","parametres":{"lambda":1},"options":{"critique":false}}},
+          {"id":"xT","symbole":"x(T)","application":"5 × exp(−2 × π / √(50 / 0,5 − 1²))","expr":"100*x0*exp(-d1*Tp)","unite":"cm","decimales":2,"controle":{"mesure":"x","instant":"Tp","attendu":"xT","parametres":{"lambda":1},"options":{"critique":false}}}
+        ],
+        "conclusion": "La masse oscille en s'amortissant : elle perd presque la moitié de son amplitude à chaque pseudo-période. La pseudo-période est à peine plus longue que la période propre 2π/ω₀, car l'amortissement est faible."
+      },
+      {
+        "titre": "3b) Mouvement pour l'amortissement critique",
+        "methode": "« Critique » désigne la frontière entre les deux autres régimes : le discriminant est nul, donc δ = ω₀. L'équation caractéristique a une racine double, et la solution générale contient un terme en t. On calcule d'abord λ, que l'énoncé ne donne pas.",
+        "etapes": [
+          {"texte":"Condition du régime critique.","formules":["δ = ω₀  ⇔  λ_c/(2·m) = √(k/m)","λ_c = 2·√(k·m)"]},
+          {"texte":"Racine double r = −ω₀, puis conditions initiales.","formules":["x(t) = (A + B·t)·e^(−ω₀·t)","x(0) = x₀  ⇒  A = x₀","ẋ(0) = 0  ⇒  B = ω₀·x₀","x(t) = x₀·(1 + ω₀·t)·e^(−ω₀·t)"]},
+          {"texte":"Cette fonction reste positive et décroît : pas d'oscillation. On calcule l'écart à t = 0,2 s pour fixer les idées, car ω₀·t vaut alors 2.","formules":["x(0,2 s) = 3·x₀·e^(−2)"]}
+        ],
+        "resultats": [
+          {"id":"lamc","symbole":"λ_c","application":"2 × √(50 × 0,5)","expr":"2*sqrt(k*m)","unite":"kg/s","decimales":1,"controle":{"mesure":"x","instant":"0.2","attendu":"100*x0*(1+lamc/(2*m)*0.2)*exp(-lamc/(2*m)*0.2)","parametres":{},"options":{"critique":true}}},
+          {"id":"xc","symbole":"x(0,2 s)","application":"5 × (1 + 10 × 0,2) × exp(−10 × 0,2)","expr":"100*x0*(1+w0*0.2)*exp(-w0*0.2)","unite":"cm","decimales":2,"controle":{"mesure":"x","instant":"0.2","attendu":"xc","parametres":{},"options":{"critique":true}}}
+        ],
+        "conclusion": "La masse revient à l'équilibre sans jamais le dépasser. Pour un lâcher sans vitesse, c'est le retour le plus rapide possible sans dépassement : on le recherche pour un amortisseur ou une aiguille de mesure."
+      },
+      {
+        "titre": "3c) Mouvement pour λ = 25 kg/s",
+        "methode": "Cette fois λ dépasse λ_c : δ₂ > ω₀, le discriminant est positif et les deux racines sont réelles et négatives. Le régime est apériodique. La solution est une somme de deux exponentielles ; la plus lente commande la durée du retour.",
+        "etapes": [
+          {"texte":"Racines de l'équation caractéristique, avec δ₂ = λ₂/(2·m).","formules":["r₁ = −δ₂ + √(δ₂² − ω₀²)","r₂ = −δ₂ − √(δ₂² − ω₀²)"]},
+          {"texte":"Solution générale et conditions initiales.","formules":["x(t) = A·e^(r₁·t) + B·e^(r₂·t)","A + B = x₀","r₁·A + r₂·B = 0"]},
+          {"texte":"On résout ce système de deux équations.","formules":["A = r₂·x₀/(r₂ − r₁)","B = −r₁·x₀/(r₂ − r₁)"]},
+          {"texte":"Le terme en r₂ disparaît très vite. Il reste une décroissance lente, de constante de temps τ.","formules":["x(t) ≈ A·e^(r₁·t)","τ = 1/|r₁|"]}
+        ],
+        "resultats": [
+          {"id":"r1","symbole":"r₁","application":"−25 + √(25² − 50 / 0,5)","expr":"-lam2/(2*m)+sqrt((lam2/(2*m))^2-w0^2)","unite":"s⁻¹","decimales":2,"controle":{"mesure":"x","instant":"0.5","attendu":"100*x0*(lam2/m+r1)/(lam2/m+2*r1)*exp(r1*0.5)","parametres":{"lambda":25},"options":{"critique":false}}},
+          {"id":"r2","symbole":"r₂","application":"−25 − √(25² − 50 / 0,5)","expr":"-lam2/(2*m)-sqrt((lam2/(2*m))^2-w0^2)","unite":"s⁻¹","decimales":2,"controle":{"mesure":"vit","instant":"0.02","attendu":"x0*r1*r2/(r2-r1)*(exp(0.02*r1)-exp(0.02*r2))","parametres":{"lambda":25},"options":{"critique":false}}},
+          {"id":"tau","symbole":"τ","application":"1 / (25 − √(25² − 50 / 0,5))","expr":"-1/r1","unite":"s","decimales":2,"controle":{"mesure":"x","instant":"tau","attendu":"100*x0*r2/(r2-r1)*exp(-1)","parametres":{"lambda":25},"options":{"critique":false}}}
+        ],
+        "conclusion": "La masse revient lentement vers l'équilibre, sans osciller. Trop de frottement ralentit le retour : il est nettement plus long que dans le cas critique."
+      }
+    ]
+  },
   "verifications": [
     {"nom":"Conservation de l'énergie sans frottement","type":"conservation","mesure":"Em","parametres":{"lambda":0},"options":{"critique":false},"duree":10,"tolerance":0.001},
     {"nom":"Retour après une période propre sans frottement","type":"valeur","mesure":"x","parametres":{"lambda":0},"options":{"critique":false},"instant":0.628319,"attendu":5,"tolerance":0.02},

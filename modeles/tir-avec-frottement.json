@@ -86,6 +86,86 @@
     "Les deux balles (avec et sans air) sont lancées en même temps pour la comparaison",
     "Le repère au sol a pour longueur v0²/g"
   ],
+  "corrige": {
+    "niveau": "Première année d'ingénieur",
+    "cree": "2026-12-24T14:31:51Z",
+    "donnees": [
+      {"id":"m","symbole":"m","nom":"masse de la balle","valeur":0.15,"unite":"kg"},
+      {"id":"v0","symbole":"v₀","nom":"vitesse initiale","valeur":20,"unite":"m/s"},
+      {"id":"alpha","symbole":"α","nom":"angle de tir","valeur":45,"unite":"°"},
+      {"id":"k","symbole":"k","nom":"coefficient de frottement","valeur":0.03,"unite":"kg/s"},
+      {"id":"g","symbole":"g","nom":"pesanteur","valeur":9.81,"unite":"m/s²"}
+    ],
+    "questions": [
+      {
+        "titre": "1a) Équations horaires dans le vide",
+        "methode": "On applique la deuxième loi de Newton, on projette sur deux axes, puis on intègre deux fois avec les conditions initiales. Dans le vide, le poids est la seule force : l'accélération est constante. C'est la méthode de tous les exercices de tir.",
+        "etapes": [
+          {"texte":"Système : la balle, point matériel. Référentiel terrestre, supposé galiléen. Axe x horizontal, axe y vertical vers le haut, origine au point de lancement.","formules":["m·ẍ = 0","m·ÿ = −m·g"]},
+          {"texte":"Première intégration, avec la vitesse initiale.","formules":["ẋ = v₀·cos α","ẏ = v₀·sin α − g·t"]},
+          {"texte":"Seconde intégration, avec x(0) = y(0) = 0.","formules":["x(t) = v₀·cos α·t","y(t) = v₀·sin α·t − ½·g·t²"]},
+          {"texte":"Pour vérifier les formules, on calcule la position à t = 1 s.","formules":[]}
+        ],
+        "resultats": [
+          {"id":"xv1","symbole":"x(1 s)","application":"20 × cos(45°) × 1","expr":"v0*cos(alpha*pi/180)*1","unite":"m","decimales":2,"controle":{"mesure":"distv","instant":"1","attendu":"xv1","parametres":{},"options":{}}},
+          {"id":"yv1","symbole":"y(1 s)","application":"20 × sin(45°) × 1 − 0,5 × 9,81 × 1²","expr":"v0*sin(alpha*pi/180)*1-0.5*g*1^2","unite":"m","decimales":2,"controle":{"mesure":"altv","instant":"1","attendu":"yv1","parametres":{},"options":{}}}
+        ],
+        "conclusion": "Le mouvement est uniforme selon x et uniformément accéléré selon y. En éliminant t, on obtient une parabole. La masse n'intervient pas."
+      },
+      {
+        "titre": "1b) Équations horaires avec le frottement",
+        "methode": "On ajoute la force f = −k·v. Elle est proportionnelle à la vitesse, donc chaque projection donne une équation différentielle linéaire du premier ordre pour la vitesse, et les deux axes restent indépendants. On résout pour la vitesse, puis on intègre pour la position.",
+        "etapes": [
+          {"texte":"Projection de la deuxième loi de Newton. On pose τ = m/k, homogène à un temps.","formules":["m·ẍ = −k·ẋ","m·ÿ = −m·g − k·ẏ","ẍ + ẋ/τ = 0","ÿ + ẏ/τ = −g"]},
+          {"texte":"Selon x, l'équation est homogène.","formules":["ẋ = v₀·cos α·e^(−t/τ)"]},
+          {"texte":"Selon y, on ajoute la solution particulière constante −g·τ, puis on trouve la constante avec ẏ(0) = v₀·sin α.","formules":["ẏ = (v₀·sin α + g·τ)·e^(−t/τ) − g·τ"]},
+          {"texte":"On intègre avec x(0) = y(0) = 0.","formules":["x(t) = v₀·cos α·τ·(1 − e^(−t/τ))","y(t) = τ·(v₀·sin α + g·τ)·(1 − e^(−t/τ)) − g·τ·t"]},
+          {"texte":"Position à t = 1 s, à comparer au cas du vide.","formules":[]}
+        ],
+        "resultats": [
+          {"id":"tau","symbole":"τ","application":"0,15 / 0,03","expr":"m/k","unite":"s","decimales":2,"controle":{"mesure":"dist","instant":"2","attendu":"v0*cos(alpha*pi/180)*tau*(1-exp(-2/tau))","parametres":{},"options":{}}},
+          {"id":"x1","symbole":"x(1 s)","application":"20 × cos(45°) × 5 × (1 − exp(−1 / 5))","expr":"v0*cos(alpha*pi/180)*tau*(1-exp(-1/tau))","unite":"m","decimales":2,"controle":{"mesure":"dist","instant":"1","attendu":"x1","parametres":{},"options":{}}},
+          {"id":"y1","symbole":"y(1 s)","application":"5 × (20 × sin(45°) + 9,81 × 5) × (1 − exp(−1 / 5)) − 9,81 × 5 × 1","expr":"tau*(v0*sin(alpha*pi/180)+g*tau)*(1-exp(-1/tau))-g*tau*1","unite":"m","decimales":2,"controle":{"mesure":"alt","instant":"1","attendu":"y1","parametres":{},"options":{}}}
+        ],
+        "conclusion": "Le frottement fait décroître la vitesse horizontale de façon exponentielle : la trajectoire n'est plus une parabole. Cas limite : si k tend vers 0, τ devient très grand, 1 − e^(−t/τ) ≈ t/τ − t²/(2·τ²), et on retrouve les équations du vide."
+      },
+      {
+        "titre": "2a) Hauteur maximale dans les deux cas",
+        "methode": "Au sommet de la trajectoire, la vitesse verticale est nulle : ẏ = 0. On trouve l'instant du sommet, puis on le remplace dans y(t). Attention, la vitesse totale n'est pas nulle au sommet : il reste la composante horizontale.",
+        "etapes": [
+          {"texte":"Dans le vide.","formules":["v₀·sin α − g·t_v = 0","t_v = v₀·sin α/g","H_v = v₀²·sin²α/(2·g)"]},
+          {"texte":"Avec l'air, on isole l'exponentielle et on prend le logarithme.","formules":["(v₀·sin α + g·τ)·e^(−t_s/τ) = g·τ","t_s = τ·ln(1 + v₀·sin α/(g·τ))"]},
+          {"texte":"On remplace dans y(t). La première ligne ci-dessus donne (v₀·sin α + g·τ)·(1 − e^(−t_s/τ)) = v₀·sin α.","formules":["H = τ·v₀·sin α − g·τ·t_s"]}
+        ],
+        "resultats": [
+          {"id":"Hv","symbole":"H_v (vide)","application":"(20 × sin(45°))² / (2 × 9,81)","expr":"(v0*sin(alpha*pi/180))^2/(2*g)","unite":"m","decimales":2,"controle":{"mesure":"hautv","instant":"2","attendu":"Hv","parametres":{},"options":{}}},
+          {"id":"tso","symbole":"t_s (avec air)","application":"5 × ln(1 + 20 × sin(45°) / (9,81 × 5))","expr":"tau*ln(1+v0*sin(alpha*pi/180)/(g*tau))","unite":"s","decimales":2,"controle":{"mesure":"haut","instant":"2","attendu":"tau*v0*sin(alpha*pi/180)-g*tau*tso","parametres":{},"options":{}}},
+          {"id":"H","symbole":"H (avec air)","application":"5 × 20 × sin(45°) − 9,81 × 5² × ln(1 + 20 × sin(45°) / (9,81 × 5))","expr":"tau*v0*sin(alpha*pi/180)-g*tau*tso","unite":"m","decimales":2,"controle":{"mesure":"haut","instant":"2","attendu":"H","parametres":{},"options":{}}},
+          {"id":"bH","symbole":"baisse de hauteur","application":"100 × (1 − 8,58 / 10,19)","expr":"100*(1-H/Hv)","unite":"%","decimales":0,"controle":{"mesure":"haut","instant":"2","attendu":"Hv*(1-bH/100)","parametres":{},"options":{}}}
+        ],
+        "conclusion": "L'air réduit la hauteur maximale. Le sommet est aussi atteint un peu plus tôt, car le frottement s'ajoute au poids pendant la montée."
+      },
+      {
+        "titre": "2b) Portée dans les deux cas",
+        "methode": "La portée est l'abscisse de la balle quand elle retombe au sol : on cherche l'instant où y = 0, puis on calcule x. Dans le vide, l'équation se résout à la main. Avec l'air, elle mélange t et e^(−t/τ) : il n'y a pas de solution simple, on la résout numériquement par la méthode de Newton (ou avec la calculatrice).",
+        "etapes": [
+          {"texte":"Dans le vide, on écarte la solution t = 0, qui est le départ.","formules":["t_v = 2·v₀·sin α/g","X_v = v₀·cos α·t_v = v₀²·sin(2α)/g"]},
+          {"texte":"Avec l'air, l'instant de chute t_a est la solution non nulle de cette équation.","formules":["y(t) = τ·(v₀·sin α + g·τ)·(1 − e^(−t/τ)) − g·τ·t = 0"]},
+          {"texte":"Méthode de Newton : on part d'une valeur proche, ici t_v, et on corrige avec la dérivée de y, qui est la vitesse verticale déjà connue.","formules":["t′ = t − y(t)/ẏ(t)","ẏ(t) = (v₀·sin α + g·τ)·e^(−t/τ) − g·τ"]},
+          {"texte":"Deux corrections suffisent : la première donne t₁, la seconde t_a. On remplace ensuite dans x(t).","formules":["X_a = v₀·cos α·τ·(1 − e^(−t_a/τ))"]}
+        ],
+        "resultats": [
+          {"id":"tv","symbole":"t_v (vide)","application":"2 × 20 × sin(45°) / 9,81","expr":"2*v0*sin(alpha*pi/180)/g","unite":"s","decimales":2,"controle":{"mesure":"altv","instant":"tv","attendu":"0","parametres":{},"options":{}}},
+          {"id":"Xv","symbole":"X_v (vide)","application":"20² × sin(90°) / 9,81","expr":"v0^2*sin(2*alpha*pi/180)/g","unite":"m","decimales":2,"controle":{"mesure":"distv","instant":"tv","attendu":"Xv","parametres":{},"options":{}}},
+          {"id":"tn","symbole":"t₁ (première correction)","application":"2,883 − (315,96 × (1 − exp(−2,883 / 5)) − 49,05 × 2,883) / (63,19 × exp(−2,883 / 5) − 49,05)","expr":"tv-(tau*(v0*sin(alpha*pi/180)+g*tau)*(1-exp(-tv/tau))-g*tau*tv)/((v0*sin(alpha*pi/180)+g*tau)*exp(-tv/tau)-g*tau)","unite":"s","decimales":3,"controle":null},
+          {"id":"ta","symbole":"t_a (avec air)","application":"2,665 − (315,96 × (1 − exp(−2,665 / 5)) − 49,05 × 2,665) / (63,19 × exp(−2,665 / 5) − 49,05)","expr":"tn-(tau*(v0*sin(alpha*pi/180)+g*tau)*(1-exp(-tn/tau))-g*tau*tn)/((v0*sin(alpha*pi/180)+g*tau)*exp(-tn/tau)-g*tau)","unite":"s","decimales":2,"controle":{"mesure":"dist","instant":"2.8","attendu":"v0*cos(alpha*pi/180)*tau*(1-exp(-ta/tau))","parametres":{},"options":{}}},
+          {"id":"Xa","symbole":"X_a (avec air)","application":"20 × cos(45°) × 5 × (1 − exp(−2,65 / 5))","expr":"v0*cos(alpha*pi/180)*tau*(1-exp(-ta/tau))","unite":"m","decimales":2,"controle":{"mesure":"dist","instant":"2.8","attendu":"Xa","parametres":{},"options":{}}},
+          {"id":"bX","symbole":"baisse de portée","application":"100 × (1 − 29,09 / 40,77)","expr":"100*(1-Xa/Xv)","unite":"%","decimales":0,"controle":{"mesure":"dist","instant":"2.8","attendu":"Xv*(1-bX/100)","parametres":{},"options":{}}}
+        ],
+        "conclusion": "L'air réduit la portée, presque deux fois plus que la hauteur : il freine le mouvement horizontal pendant tout le vol, alors que rien ne l'entretient. Dans les deux cas, la hauteur maximale reste bien plus petite que la portée."
+      }
+    ]
+  },
   "verifications": [
     {"nom":"Énergie mécanique conservée sans frottement","type":"conservation","mesure":"bilan","parametres":{"k":0},"options":{},"duree":2.5,"tolerance":0.001},
     {"nom":"Bilan d'énergie avec frottement","type":"conservation","mesure":"bilan","parametres":{},"options":{},"duree":2.5,"tolerance":0.001},

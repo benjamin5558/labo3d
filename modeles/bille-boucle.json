@@ -116,6 +116,68 @@
     "Entrée et sortie de la boucle dans le même plan (dessin)",
     "Bas de la boucle à 10 cm du sol ; rayon d'affichage de la bille : 22 mm"
   ],
+  "corrige": {
+    "niveau": "Première année d'ingénieur",
+    "cree": "2026-12-24T14:31:51Z",
+    "donnees": [
+      {"id":"m","symbole":"m","nom":"masse de la bille","valeur":0.05,"unite":"kg"},
+      {"id":"R","symbole":"R","nom":"rayon de la boucle","valeur":0.2,"unite":"m"},
+      {"id":"h","symbole":"h","nom":"hauteur de lâcher (valeur de l'animation, question 1)","valeur":0.6,"unite":"m"},
+      {"id":"g","symbole":"g","nom":"pesanteur","valeur":9.81,"unite":"m/s²"}
+    ],
+    "questions": [
+      {
+        "titre": "1) Vitesse et réaction du rail en un point M de la boucle",
+        "methode": "La vitesse s'obtient par la conservation de l'énergie mécanique : pas de frottement, et la réaction ne travaille pas. C'est la méthode à prendre dès qu'on cherche une vitesse en fonction d'une position. L'énergie ne donne pas la réaction : pour elle, il faut la deuxième loi de Newton projetée sur la normale, avec l'accélération v²/R du mouvement circulaire. L'énoncé ne fixe pas h : on calcule en lettres, puis avec h = 0,60 m, la valeur de l'animation.",
+        "etapes": [
+          {"texte":"Système : la bille ponctuelle. Référentiel terrestre, supposé galiléen. Forces : le poids et la réaction N du rail, perpendiculaire au rail puisqu'il n'y a pas de frottement. L'angle θ est compté depuis le bas de la boucle.","formules":[]},
+          {"texte":"Hauteur de M au-dessus du bas de la boucle.","formules":["z = R·(1 − cos θ)"]},
+          {"texte":"Conservation de l'énergie mécanique entre le lâcher (hauteur h, vitesse nulle) et M.","formules":["m·g·h = ½·m·v² + m·g·R·(1 − cos θ)","v² = 2·g·(h − R·(1 − cos θ))","v = √(2·g·(h − R·(1 − cos θ)))"]},
+          {"texte":"Deuxième loi de Newton projetée sur la normale, dirigée vers le centre de la boucle. Sur cet axe, l'accélération vaut v²/R et le poids donne −m·g·cos θ.","formules":["m·v²/R = N − m·g·cos θ","N = m·v²/R + m·g·cos θ"]},
+          {"texte":"On remplace v² par son expression.","formules":["N = 2·m·g·(h/R − 1 + cos θ) + m·g·cos θ","N = m·g·(2·h/R − 2 + 3·cos θ)"]},
+          {"texte":"Application en bas de la boucle, juste après l'entrée (θ = 0), puis au sommet (θ = 180°, donc cos θ = −1).","formules":["v_bas = √(2·g·h)","N_bas = m·g·(2·h/R + 1)","v_haut = √(2·g·(h − 2·R))","N_haut = m·g·(2·h/R − 5)"]}
+        ],
+        "resultats": [
+          {"id":"vb","symbole":"v_bas","application":"√(2 × 9,81 × 0,6)","expr":"sqrt(2*g*h)","unite":"m/s","decimales":2,"controle":{"mesure":"v","instant":"0.53","attendu":"vb","parametres":{"h":0.6},"options":{"q3":false}}},
+          {"id":"Nb","symbole":"N_bas","application":"0,05 × 9,81 × (2 × 0,6 / 0,2 + 1)","expr":"m*g*(2*h/R+1)","unite":"N","decimales":2,"controle":{"mesure":"reac","instant":"0.571","attendu":"Nb","parametres":{"h":0.6},"options":{"q3":false}}},
+          {"id":"vh","symbole":"v_haut","application":"√(2 × 9,81 × (0,6 − 2 × 0,2))","expr":"sqrt(2*g*(h-2*R))","unite":"m/s","decimales":2,"controle":{"mesure":"v","instant":"0.804","attendu":"vh","parametres":{"h":0.6},"options":{"q3":false}}},
+          {"id":"Nh","symbole":"N_haut","application":"0,05 × 9,81 × (2 × 0,6 / 0,2 − 5)","expr":"m*g*(2*h/R-5)","unite":"N","decimales":2,"controle":{"mesure":"reac","instant":"0.804","attendu":"Nh","parametres":{"h":0.6},"options":{"q3":false}}}
+        ],
+        "conclusion": "La vitesse et la réaction diminuent quand la bille monte. En bas, la réaction dépasse largement le poids, car elle doit aussi courber la trajectoire. Entre le bas et le sommet, N diminue toujours de 6·m·g, quelle que soit h."
+      },
+      {
+        "titre": "2) Hauteur minimale pour un tour complet",
+        "methode": "Le rail peut pousser la bille mais pas la retenir : le contact existe tant que N ≥ 0. « Faire le tour complet » se traduit donc par N ≥ 0 en tout point de la boucle. Le piège est de demander seulement une vitesse non nulle au sommet : cette condition est insuffisante.",
+        "etapes": [
+          {"texte":"On reprend l'expression de la question 1. N est la plus petite quand cos θ = −1 : le point critique est le sommet.","formules":["N(θ) = m·g·(2·h/R − 2 + 3·cos θ)","N_min = N(180°) = m·g·(2·h/R − 5)"]},
+          {"texte":"La bille garde le contact partout si cette valeur est positive ou nulle.","formules":["2·h/R − 5 ≥ 0","h ≥ h_min = 5·R/2"]},
+          {"texte":"À la limite, le poids suffit seul à courber la trajectoire au sommet. La vitesse n'y est pas nulle.","formules":["m·v²/R = m·g","v_haut = √(g·R)"]}
+        ],
+        "resultats": [
+          {"id":"hmin","symbole":"h_min","application":"5 × 0,2 / 2","expr":"5*R/2","unite":"m","decimales":2,"controle":{"mesure":"reac","instant":"0.804","attendu":"2*m*g*(h-hmin)/R","parametres":{"h":0.6},"options":{"q3":false}}}
+        ],
+        "conclusion": "Il faut lâcher la bille au moins à 5·R/2, soit un demi-rayon plus haut que le sommet de la boucle. Ce résultat ne dépend ni de la masse ni de g."
+      },
+      {
+        "titre": "3) Que se passe-t-il pour h = 2R ?",
+        "methode": "h = 2R est inférieur à h_min : la bille quitte le rail avant le sommet. On trouve le point de décollage en écrivant N = 0. Ensuite la bille n'est soumise qu'à son poids : c'est une chute libre, avec la position et la vitesse du décollage comme conditions initiales.",
+        "etapes": [
+          {"texte":"Condition de décollage dans l'expression de N, avec h/R = 2.","formules":["2·h/R − 2 + 3·cos θ_d = 0","cos θ_d = −2/3"]},
+          {"texte":"Vitesse à cet instant : N = 0 dans l'équation normale.","formules":["m·v_d²/R = −m·g·cos θ_d","v_d = √(2·g·R/3)"]},
+          {"texte":"Hauteur du point de décollage.","formules":["z_d = R·(1 − cos θ_d) = 5·R/3"]},
+          {"texte":"La vitesse est tangente à la boucle. Ses composantes au décollage sont les suivantes. La composante horizontale est négative : la bille revient vers l'arrière.","formules":["v_x = v_d·cos θ_d","v_y = v_d·sin θ_d"]},
+          {"texte":"En chute libre, v_x reste constante. La bille monte encore jusqu'à ce que v_y s'annule.","formules":["z_max = z_d + v_y²/(2·g)","z_max = 5·R/3 + (R/3)·sin²θ_d","sin²θ_d = 1 − 4/9 = 5/9","z_max = 5·R/3 + 5·R/27 = 50·R/27"]}
+        ],
+        "resultats": [
+          {"id":"thd","symbole":"θ_d","application":"arccos(−2 / 3)","expr":"acos(-2/3)*180/pi","unite":"°","decimales":1,"controle":{"mesure":"vitx","instant":"0.85","attendu":"sqrt(-g*R*cos(thd*pi/180))*cos(thd*pi/180)","parametres":{},"options":{"q3":true}}},
+          {"id":"vd","symbole":"v_d","application":"√(2 × 9,81 × 0,2 / 3)","expr":"sqrt(2*g*R/3)","unite":"m/s","decimales":2,"controle":{"mesure":"vitx","instant":"0.85","attendu":"vd*cos(thd*pi/180)","parametres":{},"options":{"q3":true}}},
+          {"id":"zd","symbole":"z_d","application":"5 × 0,2 / 3","expr":"5*R/3","unite":"m","decimales":3,"controle":{"mesure":"haut","instant":"0.8006","attendu":"zd+(vd*sin(thd*pi/180))^2/(2*g)","parametres":{},"options":{"q3":true}}},
+          {"id":"zmax","symbole":"z_max","application":"50 × 0,2 / 27","expr":"50*R/27","unite":"m","decimales":3,"controle":{"mesure":"haut","instant":"0.8006","attendu":"zmax","parametres":{},"options":{"q3":true}}}
+        ],
+        "conclusion": "La bille décolle avant le sommet, décrit une parabole et retombe dans la boucle. Elle n'atteint pas la hauteur 2R : au point le plus haut de sa parabole, il lui reste une vitesse horizontale, donc de l'énergie cinétique."
+      }
+    ]
+  },
   "verifications": [
     {"nom":"Conservation de l'énergie sur un tour","type":"conservation","mesure":"Em","parametres":{"h":0.6},"options":{"q3":false},"duree":1,"tolerance":0.001},
     {"nom":"Conservation de l'énergie lors d'un va-et-vient","type":"conservation","mesure":"Em","parametres":{"h":0.15},"options":{"q3":false},"duree":4,"tolerance":0.002},

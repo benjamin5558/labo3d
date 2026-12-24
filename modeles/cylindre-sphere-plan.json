@@ -113,6 +113,53 @@
     "Solides placés côte à côte ; points noirs pour visualiser la rotation",
     "La longueur de 2 m est la distance parcourue par le point de contact"
   ],
+  "corrige": {
+    "niveau": "Première année d'ingénieur",
+    "cree": "2026-12-24T14:31:51Z",
+    "donnees": [
+      {"id":"m","symbole":"m","nom":"masse de chaque solide","valeur":1,"unite":"kg"},
+      {"id":"R","symbole":"R","nom":"rayon de chaque solide","valeur":0.05,"unite":"m"},
+      {"id":"alpha","symbole":"α","nom":"angle du plan","valeur":20,"unite":"°"},
+      {"id":"L","symbole":"L","nom":"longueur du plan","valeur":2,"unite":"m"},
+      {"id":"g","symbole":"g","nom":"pesanteur","valeur":9.81,"unite":"m/s²"}
+    ],
+    "questions": [
+      {
+        "titre": "1) Accélération du centre de chaque solide",
+        "methode": "Un solide qui roule avance et tourne : une seule loi ne suffit pas. On écrit le théorème du centre de masse pour l'avance, le théorème du moment cinétique autour de l'axe passant par G pour la rotation, et la condition de roulement sans glissement qui relie les deux. Le mot « roule » et la donnée d'un rayon signalent cette méthode. On traite les deux solides en une fois, avec J = β·m·R².",
+        "etapes": [
+          {"texte":"Système : un des solides. Référentiel terrestre, supposé galiléen. Forces : le poids en G, la réaction normale N et le frottement f au point de contact, dirigé vers le haut de la pente. L'axe x descend la pente.","formules":[]},
+          {"texte":"Centre de masse, projeté sur x.","formules":["m·a = m·g·sin α − f"]},
+          {"texte":"Moment cinétique autour de l'axe horizontal passant par G. Le poids passe par G et N est dirigée vers G : leur moment est nul. Seul le frottement fait tourner le solide.","formules":["J·ω̇ = f·R"]},
+          {"texte":"Roulement sans glissement : la vitesse du point de contact est nulle. On dérive par rapport au temps.","formules":["v = R·ω","a = R·ω̇"]},
+          {"texte":"On élimine ω̇, puis f, avec J = β·m·R².","formules":["f = J·a/R² = β·m·a","m·a = m·g·sin α − β·m·a","a = g·sin α/(1 + β)"]},
+          {"texte":"Moments d'inertie : β = 1/2 pour un cylindre plein, β = 2/5 pour une sphère pleine.","formules":["a_cyl = (2/3)·g·sin α","a_sph = (5/7)·g·sin α"]}
+        ],
+        "resultats": [
+          {"id":"ac","symbole":"a_cyl","application":"(2 / 3) × 9,81 × sin(20°)","expr":"2/3*g*sin(alpha*pi/180)","unite":"m/s²","decimales":2,"controle":{"mesure":"v_c","instant":"1","attendu":"ac*1","parametres":{},"options":{}}},
+          {"id":"as","symbole":"a_sph","application":"(5 / 7) × 9,81 × sin(20°)","expr":"5/7*g*sin(alpha*pi/180)","unite":"m/s²","decimales":2,"controle":{"mesure":"v_s","instant":"1","attendu":"as*1","parametres":{},"options":{}}}
+        ],
+        "conclusion": "Les accélérations ne dépendent ni de la masse ni du rayon, seulement de la répartition de la masse. Cas limite : avec β = 0 (aucune inertie de rotation), on retrouve g·sin α, l'accélération d'un objet qui glisse sans frottement."
+      },
+      {
+        "titre": "2) Lequel arrive le premier ? Avec quelle vitesse ?",
+        "methode": "Les accélérations sont constantes et le départ se fait sans vitesse : on utilise le mouvement uniformément accéléré sur la longueur L. La conservation de l'énergie donne la même vitesse, à condition de ne pas oublier l'énergie de rotation. Elle est permise, car le frottement ne travaille pas quand il n'y a pas de glissement.",
+        "etapes": [
+          {"texte":"Durée de la descente de chaque solide.","formules":["L = ½·a·t²","t = √(2·L/a)"]},
+          {"texte":"La plus grande accélération donne la plus petite durée. Or a_sph > a_cyl : la sphère gagne.","formules":["5/7 > 2/3"]},
+          {"texte":"Vitesse du centre à l'arrivée.","formules":["v = a·t = √(2·a·L)"]},
+          {"texte":"Vérification par l'énergie, avec une descente de hauteur L·sin α.","formules":["m·g·L·sin α = ½·m·v² + ½·J·ω²","m·g·L·sin α = ½·(1 + β)·m·v²","v = √(2·g·L·sin α/(1 + β))"]}
+        ],
+        "resultats": [
+          {"id":"tc","symbole":"t_cyl","application":"√(2 × 2 / ((2 / 3) × 9,81 × sin(20°)))","expr":"sqrt(2*L/ac)","unite":"s","decimales":2,"controle":{"mesure":"d_c","instant":"tc","attendu":"L","parametres":{},"options":{}}},
+          {"id":"ts","symbole":"t_sph","application":"√(2 × 2 / ((5 / 7) × 9,81 × sin(20°)))","expr":"sqrt(2*L/as)","unite":"s","decimales":2,"controle":{"mesure":"t_s","instant":"tc","attendu":"ts","parametres":{},"options":{}}},
+          {"id":"vc","symbole":"v_cyl","application":"√(2 × (2 / 3) × 9,81 × sin(20°) × 2)","expr":"sqrt(2*ac*L)","unite":"m/s","decimales":2,"controle":{"mesure":"v_c","instant":"tc","attendu":"vc","parametres":{},"options":{}}},
+          {"id":"vs","symbole":"v_sph","application":"√(2 × (5 / 7) × 9,81 × sin(20°) × 2)","expr":"sqrt(2*as*L)","unite":"m/s","decimales":2,"controle":{"mesure":"v_s","instant":"tc","attendu":"vs","parametres":{},"options":{}}}
+        ],
+        "conclusion": "La sphère arrive la première et un peu plus vite. Sa masse est plus proche de l'axe : elle dépense moins d'énergie pour tourner et en garde plus pour avancer."
+      }
+    ]
+  },
   "verifications": [
     {"nom":"Conservation de l'énergie mécanique du cylindre","type":"conservation","mesure":"E_c","parametres":{},"options":{},"duree":1.2,"tolerance":0.001},
     {"nom":"Conservation de l'énergie mécanique de la sphère","type":"conservation","mesure":"E_s","parametres":{},"options":{},"duree":1.2,"tolerance":0.001},

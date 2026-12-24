@@ -502,6 +502,8 @@
       });
       etiquettes.nbLignes = n;
     }
+    // Ce qui est sorti de l’image ne garde pas son étiquette collée au bord.
+    function dansImage(x, y) { return x >= 0 && x <= largeur && y >= 0 && y <= hauteur; }
     function majEtiquettes(dt) {
       objets.forEach(function (modele) {
         var e = modele && modele.etiquette;
@@ -512,7 +514,7 @@
         if (modele.rayon) {                       // bille : disque de l'écran
           projete.copy(modele.groupe.position);
           var distance = projete.distanceTo(camera.position);
-          e.visible = versEcran(projete);
+          e.visible = versEcran(projete) && dansImage(projete.x, projete.y);
           var rayon = modele.rayon / distance * hauteurLibre / 2 / Math.tan(FOV * Math.PI / 360);
           r[0] = projete.x - rayon;
           r[1] = projete.y - rayon;
@@ -538,6 +540,7 @@
         }
         e.x = (r[0] + r[2]) / 2;
         e.y = (r[1] + r[3]) / 2;
+        e.visible = e.visible && dansImage(e.x, e.y);
       });
       vecteurs.forEach(function (fleche) {
         var e = fleche.etiquette;
@@ -551,6 +554,7 @@
           s[2 * i] = projete.x;
           s[2 * i + 1] = projete.y;
         }
+        e.visible = e.visible && dansImage(s[2], s[3]);
         // Vue par la pointe, une flèche n'est plus qu'un disque : l'étiquette s'en écarte.
         var parUnite = hauteurLibre / 2 / Math.tan(FOV * Math.PI / 360) / fleche.groupe.position.distanceTo(camera.position);
         var raccourci = Math.hypot(s[2] - s[0], s[3] - s[1]) / (fleche.longueur * parUnite);
@@ -692,6 +696,8 @@
       renderer.setSize(largeur, hauteur, false);
       viser(largeur, hauteur, options.marges && options.marges());
       cadrerRegard();
+      // Changer la taille efface l’image : elle est redessinée tout de suite, sans clignoter.
+      if (objets && !perdue && !contexte.isContextLost()) renderer.render(scene, camera);
     }
 
     // Une image du mouvement à cet instant, sans flèches ni étiquettes, sur fond transparent : un canevas de l × h px.

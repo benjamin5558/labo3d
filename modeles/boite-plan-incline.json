@@ -101,6 +101,89 @@
     "Boîte dessinée de 80 cm × 50 cm × 80 cm",
     "Plan dessiné 80 cm plus long pour que la boîte glisse sur 8 m entiers"
   ],
+  "corrige": {
+    "niveau": "Première année d'ingénieur",
+    "cree": "2026-12-24T14:31:51Z",
+    "donnees": [
+      {"id":"m","symbole":"m","nom":"masse du colis","valeur":5,"unite":"kg"},
+      {"id":"sa","symbole":"sin α","nom":"sinus de 37° (énoncé)","valeur":0.6,"unite":""},
+      {"id":"ca","symbole":"cos α","nom":"cosinus de 37° (énoncé)","valeur":0.8,"unite":""},
+      {"id":"mus","symbole":"μ_s","nom":"coefficient de frottement statique","valeur":0.75,"unite":""},
+      {"id":"muk","symbole":"μ_k","nom":"coefficient de frottement cinétique","valeur":0.25,"unite":""},
+      {"id":"d","symbole":"d","nom":"distance jusqu'en bas","valeur":8,"unite":"m"},
+      {"id":"g","symbole":"g","nom":"pesanteur","valeur":9.81,"unite":"m/s²"}
+    ],
+    "questions": [
+      {
+        "titre": "1) Forces et décomposition du poids sur la rampe",
+        "methode": "Tout exercice de plan incliné commence pareil : le système, le référentiel, les forces, puis un repère aligné sur la pente. On prend l'axe x le long de la rampe vers le bas et l'axe y perpendiculaire à la rampe. Ainsi le mouvement ne se fait que selon x, et une seule force reste à décomposer : le poids.",
+        "etapes": [
+          {"texte":"Système : le colis. Référentiel terrestre, supposé galiléen. Trois forces : le poids P (vertical, vers le bas), la réaction normale N (perpendiculaire à la rampe, vers l'extérieur) et le frottement f (le long de la rampe, vers le haut, car il s'oppose au glissement).","formules":[]},
+          {"texte":"L'angle entre le poids et la perpendiculaire à la rampe est égal à α. On en déduit les deux composantes du poids.","formules":["P∥ = m·g·sin α","P⊥ = m·g·cos α"]},
+          {"texte":"Le colis ne quitte pas la rampe et ne s'y enfonce pas : son accélération selon y est nulle.","formules":["N − m·g·cos α = 0","N = m·g·cos α"]}
+        ],
+        "resultats": [
+          {"id":"Px","symbole":"P∥","application":"5 × 9,81 × 0,6","expr":"m*g*sa","unite":"N","decimales":2,"controle":{"mesure":"poidsx","instant":"0.5","attendu":"Px","parametres":{},"options":{}}},
+          {"id":"N","symbole":"N","application":"5 × 9,81 × 0,8","expr":"m*g*ca","unite":"N","decimales":2,"controle":{"mesure":"normale","instant":"0.5","attendu":"N","parametres":{},"options":{}}}
+        ],
+        "conclusion": "La composante P∥ entraîne le colis vers le bas, la composante P⊥ l'appuie sur la rampe et N la compense. Vérification : si α = 0, P∥ est nulle et N est égale au poids."
+      },
+      {
+        "titre": "2) Le colis peut-il rester immobile ? Force de frottement",
+        "methode": "On suppose le colis immobile, on calcule le frottement nécessaire, puis on le compare au maximum μ_s·N (loi de Coulomb). Attention : au repos, f n'est pas égale à μ_s·N en général. C'est l'équilibre qui donne f, et μ_s·N n'est qu'une limite.",
+        "etapes": [
+          {"texte":"Colis immobile : la somme des forces le long de la rampe est nulle.","formules":["m·g·sin α − f = 0","f = m·g·sin α"]},
+          {"texte":"Frottement statique le plus grand possible.","formules":["f_max = μ_s·N = μ_s·m·g·cos α"]},
+          {"texte":"Condition d'immobilité. La masse et g se simplifient.","formules":["m·g·sin α ≤ μ_s·m·g·cos α","tan α ≤ μ_s","0,6 / 0,8 = 0,75"]},
+          {"texte":"Ici tan α est exactement égal à μ_s : le colis est à la limite de l'adhérence.","formules":["f = f_max"]}
+        ],
+        "resultats": [
+          {"id":"f","symbole":"f","application":"5 × 9,81 × 0,6","expr":"m*g*sa","unite":"N","decimales":2,"controle":{"mesure":"frottement","instant":"1","attendu":"f","parametres":{},"options":{"pousse":false}}},
+          {"id":"fmax","symbole":"f_max","application":"0,75 × 5 × 9,81 × 0,8","expr":"mus*m*g*ca","unite":"N","decimales":2,"controle":{"mesure":"fmax","instant":"1","attendu":"fmax","parametres":{},"options":{"pousse":false}}}
+        ],
+        "conclusion": "Oui, le colis peut rester immobile, mais tout juste : le frottement nécessaire atteint sa valeur maximale. La moindre poussée suffit à le faire partir. Un colis plus lourd se comporterait de la même façon, car la condition ne dépend pas de m."
+      },
+      {
+        "titre": "3) Accélération pendant le glissement",
+        "methode": "Le colis glisse : le frottement est maintenant cinétique et sa valeur est connue, f = μ_k·N. On applique la deuxième loi de Newton le long de la rampe. C'est le changement important par rapport à la question 2 : f n'est plus une inconnue.",
+        "etapes": [
+          {"texte":"Projection sur l'axe x, dirigé vers le bas de la rampe.","formules":["m·a = m·g·sin α − f"]},
+          {"texte":"Loi de Coulomb en glissement, avec N = m·g·cos α.","formules":["f = μ_k·m·g·cos α"]},
+          {"texte":"On remplace et on simplifie par m.","formules":["a = g·(sin α − μ_k·cos α)"]}
+        ],
+        "resultats": [
+          {"id":"fk","symbole":"f","application":"0,25 × 5 × 9,81 × 0,8","expr":"muk*m*g*ca","unite":"N","decimales":2,"controle":{"mesure":"frottement","instant":"1","attendu":"fk","parametres":{},"options":{"pousse":true,"frot":true}}},
+          {"id":"a","symbole":"a","application":"9,81 × (0,6 − 0,25 × 0,8)","expr":"g*(sa-muk*ca)","unite":"m/s²","decimales":2,"controle":{"mesure":"vit","instant":"1","attendu":"a*1","parametres":{},"options":{"pousse":true,"frot":true}}}
+        ],
+        "conclusion": "L'accélération est constante et dirigée vers le bas. Elle ne dépend pas de la masse. Le colis part vraiment dès qu'on le pousse, parce que le frottement cinétique est plus faible que le frottement statique."
+      },
+      {
+        "titre": "4) Durée du glissement et vitesse à l'arrivée",
+        "methode": "L'accélération est constante : le mouvement est rectiligne uniformément accéléré. On intègre deux fois à partir du repos, puis on cherche l'instant où la distance vaut d.",
+        "etapes": [
+          {"texte":"Départ sans vitesse, à l'origine de l'axe.","formules":["v(t) = a·t","x(t) = ½·a·t²"]},
+          {"texte":"Arrivée en bas : x(t_d) = d.","formules":["d = ½·a·t_d²","t_d = √(2·d/a)"]},
+          {"texte":"Vitesse à cet instant.","formules":["v_d = a·t_d = √(2·a·d)"]}
+        ],
+        "resultats": [
+          {"id":"td","symbole":"t_d","application":"√(2 × 8 / (9,81 × (0,6 − 0,25 × 0,8)))","expr":"sqrt(2*d/a)","unite":"s","decimales":2,"controle":{"mesure":"dist","instant":"td","attendu":"d","parametres":{},"options":{"pousse":true,"frot":true}}},
+          {"id":"vd","symbole":"v_d","application":"√(2 × 9,81 × (0,6 − 0,25 × 0,8) × 8)","expr":"sqrt(2*a*d)","unite":"m/s","decimales":2,"controle":{"mesure":"vit","instant":"td","attendu":"vd","parametres":{},"options":{"pousse":true,"frot":true}}}
+        ],
+        "conclusion": "Le colis met environ deux secondes pour descendre. Vérification par l'énergie : ½·m·v_d² est égal au travail du poids m·g·d·sin α diminué de celui du frottement f·d, ce qui redonne la même vitesse."
+      },
+      {
+        "titre": "5) Question 3 sans frottement",
+        "methode": "On reprend la même projection avec f = 0. Inutile de tout refaire : il suffit de poser μ_k = 0 dans l'expression littérale. C'est l'intérêt de garder les lettres jusqu'au bout.",
+        "etapes": [
+          {"texte":"Le long de la rampe, seule la composante du poids reste.","formules":["m·a₀ = m·g·sin α","a₀ = g·sin α"]}
+        ],
+        "resultats": [
+          {"id":"a0","symbole":"a₀","application":"9,81 × 0,6","expr":"g*sa","unite":"m/s²","decimales":2,"controle":{"mesure":"vit","instant":"1","attendu":"a0*1","parametres":{},"options":{"frot":false}}}
+        ],
+        "conclusion": "Sans frottement, l'accélération est plus grande, mais elle reste inférieure à g. Cas limites : elle est nulle sur un sol horizontal et vaut g pour une paroi verticale (chute libre)."
+      }
+    ]
+  },
   "verifications": [
     {"nom":"Conservation de l'énergie mécanique sans frottement","type":"conservation","mesure":"Em","parametres":{},"options":{"frot":false},"duree":1.5,"tolerance":0.001},
     {"nom":"Boîte sans poussée : elle reste en place","type":"valeur","mesure":"dist","parametres":{},"options":{"pousse":false},"instant":1,"attendu":0,"tolerance":0.000001},

@@ -19,6 +19,11 @@
   var RYTHME_MESURES = 0.1;    // s entre deux écritures des mesures : plus vite, illisible
   var RYTHME_COURBES = 0.03;
   var NEUF_MS = 12;            // par image, pour recalculer un mouvement depuis son départ
+  var SCENE_MIN = 120;         // px gardés à la scène, onglets relevés au plus haut (téléphone)
+  var VOLET_MIN = 60;          // px d’onglet ouvert : en dessous, autant l’abaisser
+  var TOUCHE_PX = 8;           // un doigt qui bouge moins ne fait que toucher
+  var LANCER = 0.8;            // px par ms : la poignée lancée vers le bas
+  var ATTENTE_EPURE = 3000;    // ms avant que les commandes du plein écran se cachent
   var ECHELLE_MESURE = 10;     // s : passé qui choisit l'écriture d'une mesure
   var ECART_PANNEAUX = 8;      // px entre un panneau et le mouvement cadré
   var MEME_GESTE = 0.7;        // s entre deux crans d'un même réglage, au clavier ou en appuyant plusieurs fois
@@ -98,9 +103,11 @@
     return { moteur: null, detruire: function () { page.remove(); } };
   }
 
-  // Affiche une fiche de données. options.corriger(section) remplit une rubrique « Corriger », placée
+  // Affiche une fiche de données. options.corriger(section) remplit une rubrique « Modifier l'animation », placée
   // avant l'énoncé ; sans elle, pas de rubrique. options.modele : la fiche est un modèle prêt à l'emploi,
   // {enonce} est celui de l'élève, ou ''.
+  // options.corrige : {titre, remplir(section), ouvrir()}, le corrigé, dans un onglet à côté de l'énoncé ; ouvrir() est
+  // appelée quand il est montré.
   // options.telephone : la scène en haut, le reste dans des onglets.
   // Renvoie {moteur, detruire()} ; moteur est null si la fiche est refusée.
   Labo.afficherAnimation = function (conteneur, donnees, options) {
@@ -256,6 +263,7 @@
     // Ce que les panneaux recouvrent de la scène, px. Le mouvement est cadré entre eux.
     function marges() {
       var r = cadreScene.getBoundingClientRect(), m = { haut: 0, droite: 0, bas: 0, gauche: 0 };
+      if (page.classList.contains('plein')) return m;       // les commandes ne font que passer
       function eviter(e, cote) {
         var b = e.getBoundingClientRect();
         if (!b.width || !b.height || b.right <= r.left || b.left >= r.right || b.bottom <= r.top || b.top >= r.bottom) return;
@@ -1362,9 +1370,62 @@
       });
       return ul;
     }
-    var modele = options.modele;
+    // Énoncé et corrigé au même endroit, un onglet chacun. parties : [{cle, titre, remplir(panneau), ouvrir()}].
+    var ouvrirPartie = function () {};           // montre l'onglet qui contient cet élément
+    function exercice(parties) {
+      var section = el('section', 'exercice'), barre = el('div', 'choix');
+      barre.setAttribute('role', 'tablist');
+      barre.setAttribute('aria-label', 'Exercice');
+      section.appendChild(barre);
+      parties.forEach(function (x, i) {
+        var b = x.bouton = bouton('', x.titre), volet = x.volet = el('div', x.cle), lien = el('a', '', x.titre);
+        b.setAttribute('role', 'tab');
+        b.id = prefixe + 'choix-' + x.cle;
+        volet.id = prefixe + x.cle;
+        volet.setAttribute('role', 'tabpanel');
+        volet.setAttribute('aria-labelledby', b.id);
+        volet.tabIndex = 0;
+        b.setAttribute('aria-controls', volet.id);
+        lien.href = '#' + volet.id;
+        volet.appendChild(el('h2', 'cache', x.titre));     // plan de la page, pour un lecteur d'écran
+        x.remplir(volet);
+        barre.appendChild(b);
+        section.appendChild(volet);
+        sommaire.appendChild(lien);
+        ecouter(b, 'click', function () { montrer(i); });
+      });
+      function montrer(i) {
+        parties.forEach(function (x, j) {
+          x.bouton.setAttribute('aria-selected', i === j);
+          x.bouton.tabIndex = i === j ? 0 : -1;
+          x.volet.hidden = i !== j;
+        });
+        if (parties[i].ouvrir) parties[i].ouvrir();
+      }
+      ecouter(barre, 'keydown', function (e) {
+        var n = parties.length, i = parties.findIndex(function (x) { return !x.volet.hidden; });
+        var vers = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+        if (vers === undefined || e.altKey || e.ctrlKey || e.metaKey) return;
+        e.preventDefault();
+        montrer(vers);
+        parties[vers].bouton.focus();
+      });
+      ouvrirPartie = function (cible) {
+        var i = parties.findIndex(function (x) { return x.volet.contains(cible); });
+        if (i >= 0 && parties[i].volet.hidden) montrer(i);
+      };
+      montrer(0);
+      principale.appendChild(section);
+    }
+
+    var modele = options.modele, corrige = options.corrige || null, dossierCorrige = null;      // dossierCorrige : son onglet, sur le téléphone
+    var enOnglets = corrige && !options.telephone && fiche.donnees.enonce && !(modele && modele.enonce);
+    function monterEnonce(titre, remplir) {
+      if (enOnglets) exercice([{ cle: 'enonce', titre: titre, remplir: remplir }, Object.assign({ cle: 'corrige' }, corrige)]);
+      else rubrique('enonce', titre, remplir, principale);
+    }
     if (modele && fiche.donnees.enonce) {        // d'abord : c'est à l'élève de comparer
-      rubrique('enonce', modele.enonce ? 'Comparer les énoncés' : 'Énoncé type', function (s) {
+      var comparer = function (s) {
         [['Énoncé type du modèle', fiche.donnees.enonce], ['Ton énoncé', modele.enonce]].forEach(function (x) {
           if (!x[1]) return;
           var bloc = el('div');
@@ -1373,12 +1434,21 @@
           s.appendChild(bloc);
         });
         s.classList.toggle('comparaison', !!modele.enonce);
-      }, modele.enonce ? null : principale);
+      };
+      if (modele.enonce) rubrique('enonce', 'Comparer les énoncés', comparer, null);
+      else monterEnonce('Énoncé type', comparer);
     }
-    if (options.corriger) rubrique('corriger', 'Corriger', options.corriger, laterale);
+    if (options.corriger) rubrique('corriger', 'Modifier l’animation', options.corriger, laterale);
     if (!modele && fiche.donnees.enonce) {
-      rubrique('enonce', 'Énoncé', function (s) { s.appendChild(paragraphes(fiche.donnees.enonce)); }, principale);
+      monterEnonce('Énoncé', function (s) { s.appendChild(paragraphes(fiche.donnees.enonce)); });
     }
+    if (corrige && options.telephone) {
+      var partieCorrige = el('section', 'corrige');
+      dossierCorrige = el('div', 'dossier');
+      partieCorrige.append(el('h2', '', corrige.titre));
+      corrige.remplir(partieCorrige);
+      dossierCorrige.append(partieCorrige);
+    } else if (corrige && !enOnglets) rubrique('corrige', corrige.titre, corrige.remplir, principale);
     if (fiche.equations.length) {
       rubrique('equations', 'Équations', function (s) { s.appendChild(equations(fiche.equations)); }, principale);
     }
@@ -1471,6 +1541,11 @@
       plan.append(panneauReglages, centre, cote);
       poste.append(entete, plan, sommaire);
       page.append(poste, dossier);
+      // Un lien vers l'énoncé ou le corrigé ouvre son onglet ; le navigateur y va ensuite.
+      ecouter(page, 'click', function (e) {
+        var lien = e.target.closest('a[href^="#"]');
+        if (lien) ouvrirPartie(document.getElementById(lien.getAttribute('href').slice(1)));
+      });
     }
     conteneur.appendChild(page);
     // Échecs connus depuis la création : dits sans attendre que les vérifications soient refaites.
@@ -1482,6 +1557,134 @@
     tailleScene.observe(cadreScene);
     if (!options.telephone) tailleScene.observe(plan);     // un avertissement sous le titre le fait descendre
 
+    // Téléphone : une poignée au-dessus des commandes. On la glisse pour partager l'écran entre la scène et les onglets ;
+    // tout en bas, il ne reste que les commandes et le nom des onglets. Une simple touche abaisse ou relève.
+    var relever;                                 // pas de valeur ici : monterPoignee, appelée plus haut, la donne
+    function monterPoignee(volets, titres) {
+      var CLE = 'labo3d-hauteur-onglets', poignee = bouton('poignee', ''), depart = null, hauteur = null;     // hauteur : px, null = celle d'origine
+      function poser(h) {
+        hauteur = h;
+        if (h === null) poste.style.removeProperty('--volets');
+        else poste.style.setProperty('--volets', Math.round(h) + 'px');
+        var bas = h === 0;
+        page.classList.toggle('abaisse', bas);
+        poignee.setAttribute('aria-expanded', !bas);
+        poignee.setAttribute('aria-label', bas ? 'Relever les réglages' : 'Abaisser les réglages');
+      }
+      function garder() {
+        try {
+          if (hauteur === null) localStorage.removeItem(CLE);
+          else localStorage.setItem(CLE, Math.round(hauteur));
+        } catch (erreur) { /* retenue jusqu'à la fermeture seulement */ }
+      }
+      function borner(h) {
+        var max = volets.offsetHeight + tableau.offsetHeight - SCENE_MIN;
+        return Math.max(0, Math.min(h, max));
+      }
+      // Au bout d'un geste : presque en bas, tout en bas.
+      function finir(h) {
+        poser(h < titres.offsetHeight + VOLET_MIN ? 0 : borner(h));
+        garder();
+      }
+      relever = function () {
+        if (hauteur !== 0) return;
+        poser(null);
+        garder();
+      };
+      ecouter(poignee, 'pointerdown', function (e) {
+        if (!e.isPrimary) return;
+        depart = { y: e.clientY, h: volets.offsetHeight, bouge: false, avantY: e.clientY, avantT: e.timeStamp, vitesse: 0 };
+        try { poignee.setPointerCapture(e.pointerId); } catch (erreur) { /* doigt déjà levé */ }
+      });
+      ecouter(poignee, 'pointermove', function (e) {
+        if (!depart || !e.isPrimary) return;
+        if (!depart.bouge && Math.abs(e.clientY - depart.y) < TOUCHE_PX) return;
+        depart.bouge = true;
+        if (e.timeStamp > depart.avantT) depart.vitesse = (e.clientY - depart.avantY) / (e.timeStamp - depart.avantT);
+        depart.avantY = e.clientY;
+        depart.avantT = e.timeStamp;
+        poser(Math.max(1, borner(depart.h + depart.y - e.clientY)));
+      });
+      var glisse = false;                        // le « click » qui suit un glissement ne compte pas
+      function lacher(e) {
+        if (!depart || !e.isPrimary) return;
+        glisse = depart.bouge;
+        // Lancée vers le bas, elle y va.
+        if (depart.bouge) finir(depart.vitesse > LANCER ? 0 : volets.offsetHeight);
+        depart = null;
+        setTimeout(function () { glisse = false; }, 0);
+      }
+      ecouter(poignee, 'pointerup', lacher);
+      ecouter(poignee, 'pointercancel', lacher);
+      ecouter(poignee, 'click', function () {
+        if (glisse) return;
+        if (hauteur === 0) relever();
+        else {
+          poser(0);
+          garder();
+        }
+      });
+      ecouter(poignee, 'keydown', function (e) {
+        var sens = { ArrowUp: 1, ArrowDown: -1 }[e.key];
+        if (!sens) return;
+        e.preventDefault();
+        if (hauteur === 0 && sens > 0) relever();
+        else finir(volets.offsetHeight + sens * 48);
+      });
+      centre.insertBefore(poignee, defilement);
+      var lue = null;
+      try { lue = localStorage.getItem(CLE); } catch (erreur) { /* pas de mémoire */ }
+      poser(lue !== null && lue !== '' && Number(lue) >= 0 ? Number(lue) : null);
+    }
+
+    // Téléphone : la scène seule sur tout l'écran. Toucher la scène montre ou cache les commandes ; elles se cachent
+    // seules pendant le mouvement. Safari sur iPhone n'a pas de plein écran pour une page : tout est dans la feuille de style.
+    function monterPleinEcran() {
+      var b = bouton('plein-ecran', ''), minuterie = 0, contact = null;
+      function dessiner(plein) {
+        var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), trace = document.createElementNS(svg.namespaceURI, 'path');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('aria-hidden', 'true');
+        trace.setAttribute('d', plein ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');
+        svg.appendChild(trace);
+        b.replaceChildren(svg);
+        b.setAttribute('aria-label', plein ? 'Quitter le plein écran' : 'Plein écran');
+      }
+      function estPlein() { return page.classList.contains('plein'); }
+      function attendre() {
+        clearTimeout(minuterie);
+        page.classList.remove('epure');
+        if (!estPlein()) return;
+        minuterie = setTimeout(function () {
+          if (pause || moteur.arret !== null || tenu) attendre();
+          else page.classList.add('epure');
+        }, ATTENTE_EPURE);
+      }
+      function basculer() {
+        page.classList.toggle('plein');
+        dessiner(estPlein());
+        attendre();
+        adapterScene();
+      }
+      ecouter(b, 'click', basculer);
+      [barreVues, defilement, barreTemps].forEach(function (e) { ecouter(e, 'pointerdown', attendre); });
+      ecouter(cadreScene, 'pointerdown', function (e) { contact = e.isPrimary ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null; });
+      ecouter(cadreScene, 'pointerup', function (e) {
+        var c = contact;
+        contact = null;
+        if (!estPlein() || !c || e.timeStamp - c.t > 400 || Math.hypot(e.clientX - c.x, e.clientY - c.y) > TOUCHE_PX) return;
+        if (page.classList.contains('epure')) attendre();
+        else {
+          clearTimeout(minuterie);
+          page.classList.add('epure');
+        }
+      });
+      ecouter(document, 'keydown', function (e) { if (e.key === 'Escape' && estPlein()) basculer(); });
+      fin.signal.addEventListener('abort', function () { clearTimeout(minuterie); });
+      dessiner(false);
+      tableau.appendChild(b);
+    }
+
     // Téléphone : un onglet par sujet. .annonces : ce que la page dit de l'animation (modèle, version).
     function monterOnglets() {
       var bloc = el('section', 'volets'), barre = el('div', 'onglets'), corps = el('div', 'corps'), annonces = el('div', 'annonces');
@@ -1489,7 +1692,7 @@
       barre.setAttribute('aria-label', 'Sous la scène');
       panneauReglages.prepend(annonces);
       sommaire.remove();                         // remplacé par les onglets
-      var volets = [['Réglages', panneauReglages], ['Mesures', panneauMesures], ['Courbes', panneauCourbes], ['Énoncé', dossier]]
+      var volets = [['Réglages', panneauReglages], ['Mesures', panneauMesures], ['Courbes', panneauCourbes], ['Énoncé', dossier], ['Corrigé', dossierCorrige]]
         .filter(function (v) { return v[1]; }).map(function (v, i) {
           var b = bouton('', v[0]), volet = el('div', 'volet');
           b.setAttribute('role', 'tab');
@@ -1502,7 +1705,10 @@
           barre.appendChild(b);
           corps.appendChild(volet);
           if (v[1] === panneauCourbes) corpsOnglets = volet;
-          ecouter(b, 'click', function () { montrer(i); });
+          ecouter(b, 'click', function () {
+            montrer(i);
+            relever();
+          });
           return { bouton: b, volet: volet };
         });
       function montrer(i) {
@@ -1511,6 +1717,7 @@
           v.bouton.tabIndex = i === j ? 0 : -1;
           v.volet.hidden = i !== j;
         });
+        if (dossierCorrige && volets[i].volet.contains(dossierCorrige)) corrige.ouvrir();
       }
       ecouter(barre, 'keydown', function (e) {
         var sens = { ArrowRight: 1, ArrowLeft: -1 }[e.key], i = volets.findIndex(function (v) { return !v.volet.hidden; });
@@ -1529,10 +1736,13 @@
         var i = volets.findIndex(function (v) { return v.volet.contains(cible); });
         if (i < 0) return;
         montrer(i);
+        relever();
         volets[i].volet.scrollTop += cible.getBoundingClientRect().top - volets[i].volet.getBoundingClientRect().top - 12;
       });
       montrer(0);
       bloc.append(barre, corps);
+      monterPoignee(bloc, barre);
+      monterPleinEcran();
       return bloc;
     }
 

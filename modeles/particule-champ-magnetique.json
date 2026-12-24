@@ -82,6 +82,49 @@
     "Ralenti : 1 s d'animation correspond à 0,2 µs réelle",
     "Observation limitée à 20 cm le long du champ"
   ],
+  "corrige": {
+    "niveau": "Première année d'ingénieur",
+    "cree": "2026-12-24T14:31:51Z",
+    "donnees": [
+      {"id":"q","symbole":"q","nom":"charge","valeur":1.6e-19,"unite":"C"},
+      {"id":"m","symbole":"m","nom":"masse","valeur":1.67e-27,"unite":"kg"},
+      {"id":"v0","symbole":"v₀","nom":"vitesse initiale","valeur":200000,"unite":"m/s"},
+      {"id":"B","symbole":"B","nom":"champ magnétique","valeur":0.1,"unite":"T"},
+      {"id":"beta","symbole":"β","nom":"angle entre v₀ et B","valeur":60,"unite":"°"}
+    ],
+    "questions": [
+      {
+        "titre": "1) Montrer que la trajectoire est une hélice",
+        "methode": "La seule force à garder est la force magnétique q·v ∧ B : le poids d'une particule est négligeable devant elle. On écrit la deuxième loi de Newton et on projette sur un repère dont un axe est le champ B. Le mouvement se sépare alors en deux : le long de B et perpendiculairement à B. C'est la méthode dès que la vitesse n'est ni parallèle ni perpendiculaire au champ.",
+        "etapes": [
+          {"texte":"Système : la particule. Référentiel du laboratoire, supposé galiléen. On prend l'axe x le long de B et l'axe y tel que la vitesse initiale soit dans le plan (x, y).","formules":["v_x(0) = v₀·cos β","v_y(0) = v₀·sin β","v_z(0) = 0"]},
+          {"texte":"Deuxième loi de Newton, m·dv/dt = q·v ∧ B, projetée sur les trois axes. On pose ω_c = q·B/m, la pulsation cyclotron.","formules":["dv_x/dt = 0","dv_y/dt = ω_c·v_z","dv_z/dt = −ω_c·v_y"]},
+          {"texte":"Le long de B, la vitesse ne change pas : le mouvement est uniforme.","formules":["v_x = v₀·cos β","x = v₀·cos β·t"]},
+          {"texte":"Dans le plan perpendiculaire, on dérive la deuxième équation et on remplace dv_z/dt par la troisième.","formules":["d²v_y/dt² = −ω_c²·v_y"]},
+          {"texte":"C'est l'équation d'un oscillateur harmonique. Au départ, v_y = v₀·sin β et dv_y/dt = ω_c·v_z(0) = 0. La deuxième équation donne ensuite v_z.","formules":["v_y = v₀·sin β·cos(ω_c·t)","v_z = −v₀·sin β·sin(ω_c·t)"]},
+          {"texte":"On intègre, en plaçant l'origine sur l'axe du cercle, et on pose R = v₀·sin β/ω_c.","formules":["y = R·sin(ω_c·t)","z = R·cos(ω_c·t)","y² + z² = R²"]},
+          {"texte":"Vu le long de B, le mouvement est un cercle parcouru à vitesse constante. En même temps, la particule avance à vitesse constante le long de B. Un cercle et une avance uniforme forment une hélice.","formules":[]}
+        ],
+        "resultats": [],
+        "conclusion": "La trajectoire est une hélice régulière dont l'axe est parallèle à B. La force magnétique est toujours perpendiculaire à la vitesse : elle ne travaille pas et la norme de la vitesse reste v₀. Cas limites : un cercle si β = 90°, une droite si β = 0."
+      },
+      {
+        "titre": "2) Rayon et pas de l'hélice",
+        "methode": "Le rayon vient de la composante de la vitesse perpendiculaire à B, le pas de sa composante parallèle. Le pas est la distance parcourue le long de B pendant un tour : il faut donc d'abord la période. Pense à convertir : l'angle va dans le sinus et le cosinus, les longueurs sortent en mètres.",
+        "etapes": [
+          {"texte":"Rayon, avec ω_c = q·B/m. On le multiplie par 100 pour l'avoir en centimètres.","formules":["R = v₀·sin β/ω_c","R = m·v₀·sin β/(q·B)"]},
+          {"texte":"Durée d'un tour. Elle ne dépend pas de la vitesse.","formules":["T = 2π/ω_c = 2π·m/(q·B)"]},
+          {"texte":"Pas : avance le long de B pendant un tour, elle aussi convertie en centimètres.","formules":["p = v₀·cos β·T","p = 2π·m·v₀·cos β/(q·B)"]}
+        ],
+        "resultats": [
+          {"id":"R","symbole":"R","application":"100 × 1,67×10⁻²⁷ × 2×10⁵ × sin(60°) / (1,6×10⁻¹⁹ × 0,1)","expr":"100*m*v0*sin(beta*pi/180)/(q*B)","unite":"cm","decimales":2,"controle":{"mesure":"r","instant":"4e-7","attendu":"R","parametres":{},"options":{}}},
+          {"id":"Tus","symbole":"T","application":"10⁶ × 2 × π × 1,67×10⁻²⁷ / (1,6×10⁻¹⁹ × 0,1)","expr":"1e6*2*pi*m/(q*B)","unite":"µs","decimales":3,"controle":null},
+          {"id":"p","symbole":"p","application":"100 × 2 × π × 1,67×10⁻²⁷ × 2×10⁵ × cos(60°) / (1,6×10⁻¹⁹ × 0,1)","expr":"100*2*pi*m*v0*cos(beta*pi/180)/(q*B)","unite":"cm","decimales":2,"controle":{"mesure":"p","instant":"4e-7","attendu":"p","parametres":{},"options":{}}}
+        ],
+        "conclusion": "L'hélice a un rayon d'environ deux centimètres et avance de plusieurs centimètres par tour. Un champ plus fort la resserre : R et p sont tous deux inversement proportionnels à B. Vérification : p/R = 2π/tan β, sans aucune autre donnée."
+      }
+    ]
+  },
   "verifications": [
     {"nom":"Conservation de la norme de la vitesse","type":"conservation","mesure":"vit","parametres":{},"options":{},"duree":0.0000018,"tolerance":0.001},
     {"nom":"Distance constante à l'axe","type":"conservation","mesure":"r","parametres":{},"options":{},"duree":0.0000018,"tolerance":0.002},

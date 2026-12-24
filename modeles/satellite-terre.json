@@ -79,6 +79,64 @@
     "Plages de réglage de r1, v1 et m",
     "Orbite parcourue dans le sens trigonométrique, départ sur l'axe des x"
   ],
+  "corrige": {
+    "niveau": "Première année d'ingénieur",
+    "cree": "2026-12-24T14:31:51Z",
+    "donnees": [
+      {"id":"m","symbole":"m","nom":"masse du satellite","valeur":500,"unite":"kg"},
+      {"id":"M","symbole":"M","nom":"masse de la Terre","valeur":5.97e24,"unite":"kg"},
+      {"id":"r1","symbole":"r₁","nom":"distance au périgée","valeur":7000000,"unite":"m"},
+      {"id":"v1","symbole":"v₁","nom":"vitesse au périgée","valeur":9000,"unite":"m/s"},
+      {"id":"G","symbole":"G","nom":"constante de gravitation","valeur":6.67e-11,"unite":"N·m²/kg²"}
+    ],
+    "questions": [
+      {
+        "titre": "1) Conservation du moment cinétique et de l'énergie mécanique",
+        "methode": "Une seule force agit : l'attraction de la Terre. Elle est centrale, toujours dirigée vers le centre O, donc le théorème du moment cinétique en O donne une première constante. Elle est aussi conservative, elle dérive d'une énergie potentielle : le théorème de l'énergie mécanique donne la seconde. Ce couple L et E_m est la clé de tous les exercices de satellites.",
+        "etapes": [
+          {"texte":"Système : le satellite, point matériel. Référentiel géocentrique, supposé galiléen. Force : la gravitation, portée par la droite (OM), e_r étant dirigé de O vers le satellite.","formules":["F = −(G·M·m/r²)·e_r"]},
+          {"texte":"Moment cinétique en O : la force est colinéaire au rayon vecteur OM, son moment est nul.","formules":["dL/dt = OM ∧ F = 0","L = OM ∧ m·v = constante"]},
+          {"texte":"Conséquence : L garde une direction fixe et OM lui reste perpendiculaire, donc le mouvement est plan. Au périgée, la vitesse est perpendiculaire au rayon.","formules":["L = m·r₁·v₁"]},
+          {"texte":"Énergie : la force dérive d'une énergie potentielle, nulle à l'infini. C'est la seule force, donc l'énergie mécanique est constante.","formules":["E_p = −G·M·m/r","E_m = ½·m·v² − G·M·m/r = constante"]},
+          {"texte":"On calcule les deux constantes au périgée. Elles sont données ci-dessous en unités de 10¹³ kg·m²/s et en gigajoules (10⁹ J).","formules":["E_m = ½·m·v₁² − G·M·m/r₁"]}
+        ],
+        "resultats": [
+          {"id":"Lz","symbole":"L","application":"500 × 7×10⁶ × 9000 / 10¹³","expr":"m*r1*v1/1e13","unite":"10¹³ kg·m²/s","decimales":2,"controle":{"mesure":"L","instant":"5000","attendu":"Lz","parametres":{},"options":{}}},
+          {"id":"Em","symbole":"E_m","application":"(0,5 × 500 × 9000² − 6,67×10⁻¹¹ × 5,97×10²⁴ × 500 / (7×10⁶)) / 10⁹","expr":"(0.5*m*v1^2-G*M*m/r1)/1e9","unite":"GJ","decimales":2,"controle":{"mesure":"Em","instant":"5000","attendu":"Em","parametres":{},"options":{}}}
+        ],
+        "conclusion": "Les deux grandeurs se conservent. L'énergie mécanique est négative : le satellite est lié à la Terre et sa trajectoire est une ellipse. Avec une énergie positive ou nulle, il s'éloignerait sans revenir."
+      },
+      {
+        "titre": "2) Distance et vitesse à l'apogée",
+        "methode": "À l'apogée, comme au périgée, la distance passe par un extremum : ṙ = 0 et la vitesse est perpendiculaire au rayon. On écrit les deux conservations entre ces deux points : deux inconnues, r₂ et v₂, et deux équations. C'est la méthode dès qu'un énoncé parle de périgée et d'apogée.",
+        "etapes": [
+          {"texte":"Conservation du moment cinétique entre les deux points.","formules":["r₁·v₁ = r₂·v₂","v₂ = r₁·v₁/r₂"]},
+          {"texte":"Conservation de l'énergie, divisée par m.","formules":["½·v₁² − G·M/r₁ = ½·v₂² − G·M/r₂","½·(v₁² − v₂²) = G·M·(1/r₁ − 1/r₂)"]},
+          {"texte":"On remplace v₂ et on factorise chaque membre.","formules":["½·v₁²·(r₂² − r₁²)/r₂² = G·M·(r₂ − r₁)/(r₁·r₂)"]},
+          {"texte":"On simplifie par (r₂ − r₁), qui n'est pas nul : la solution r₂ = r₁ est le périgée, déjà connu.","formules":["½·v₁²·(r₂ + r₁)/r₂ = G·M/r₁","r₂·(2·G·M − r₁·v₁²) = r₁²·v₁²","r₂ = r₁²·v₁²/(2·G·M − r₁·v₁²)"]}
+        ],
+        "resultats": [
+          {"id":"r2","symbole":"r₂","application":"(7×10⁶ × 9000)² / (2 × 6,67×10⁻¹¹ × 5,97×10²⁴ − 7×10⁶ × 9000²) / 1000","expr":"(r1*v1)^2/(2*G*M-r1*v1^2)/1000","unite":"km","decimales":0,"controle":{"mesure":"dist","instant":"pi*sqrt(((r1+1000*r2)/2)^3/(G*M))","attendu":"r2","parametres":{},"options":{}}},
+          {"id":"v2","symbole":"v₂","application":"(2 × 6,67×10⁻¹¹ × 5,97×10²⁴ − 7×10⁶ × 9000²) / (7×10⁶ × 9000) / 1000","expr":"r1*v1/(1000*r2)/1000","unite":"km/s","decimales":2,"controle":{"mesure":"vit","instant":"pi*sqrt(((r1+1000*r2)/2)^3/(G*M))","attendu":"v2","parametres":{},"options":{}}}
+        ],
+        "conclusion": "À l'apogée, le satellite est environ deux fois et demie plus loin et autant de fois plus lent qu'au périgée : le produit r·v est le même aux deux points. Vérification : r₂ est bien supérieur à r₁, donc le point donné est le périgée."
+      },
+      {
+        "titre": "3) Période",
+        "methode": "La troisième loi de Kepler relie la période au demi-grand axe a de l'ellipse. Le grand axe va du périgée à l'apogée : sa longueur est r₁ + r₂. Le piège est de prendre r₁ ou r₂ comme rayon : l'orbite n'est pas un cercle.",
+        "etapes": [
+          {"texte":"Demi-grand axe de l'ellipse.","formules":["a = (r₁ + r₂)/2"]},
+          {"texte":"Troisième loi de Kepler.","formules":["T²/a³ = 4π²/(G·M)","T = 2π·√(a³/(G·M))"]},
+          {"texte":"On calcule avec a en mètres, puis on divise par 3600 pour obtenir des heures.","formules":[]}
+        ],
+        "resultats": [
+          {"id":"a","symbole":"a","application":"(7000 + (7×10⁶ × 9000)² / (2 × 6,67×10⁻¹¹ × 5,97×10²⁴ − 7×10⁶ × 9000²) / 1000) / 2","expr":"(r1/1000+r2)/2","unite":"km","decimales":0,"controle":{"mesure":"dist","instant":"pi*sqrt((1000*a)^3/(G*M))","attendu":"2*a-r1/1000","parametres":{},"options":{}}},
+          {"id":"Th","symbole":"T","application":"2 × π × √((1,215×10⁷)³ / (6,67×10⁻¹¹ × 5,97×10²⁴)) / 3600","expr":"2*pi*sqrt((1000*a)^3/(G*M))/3600","unite":"h","decimales":2,"controle":{"mesure":"angle","instant":"3600*Th","attendu":"0","parametres":{},"options":{}}}
+        ],
+        "conclusion": "Le satellite fait un tour en un peu moins de quatre heures. Ordre de grandeur correct : une orbite basse dure environ une heure et demie, l'orbite géostationnaire vingt-quatre heures. La masse du satellite n'intervient pas."
+      }
+    ]
+  },
   "verifications": [
     {"nom":"Conservation de l'énergie mécanique","type":"conservation","mesure":"Em","parametres":{},"options":{},"duree":26000,"tolerance":0.001},
     {"nom":"Conservation du moment cinétique","type":"conservation","mesure":"L","parametres":{},"options":{},"duree":26000,"tolerance":0.001},

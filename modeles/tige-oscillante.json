@@ -82,6 +82,58 @@
     "Épaisseur d'affichage de la tige et potence de soutien",
     "Comparaison facultative avec le modèle des petits angles"
   ],
+  "corrige": {
+    "niveau": "Première année d'ingénieur",
+    "cree": "2026-12-24T14:31:51Z",
+    "donnees": [
+      {"id":"m","symbole":"m","nom":"masse de la tige","valeur":0.3,"unite":"kg"},
+      {"id":"L","symbole":"L","nom":"longueur de la tige","valeur":1,"unite":"m"},
+      {"id":"theta0","symbole":"θ₀","nom":"angle initial","valeur":60,"unite":"°"},
+      {"id":"g","symbole":"g","nom":"pesanteur","valeur":9.81,"unite":"m/s²"}
+    ],
+    "questions": [
+      {
+        "titre": "1) Équation du mouvement",
+        "methode": "Un solide tourne autour d'un axe fixe : on applique le théorème du moment cinétique par rapport à cet axe. Son avantage est que la réaction de l'axe, inconnue, a un moment nul. Ne traite pas la tige comme un pendule simple : sa masse est répartie, il faut son moment d'inertie.",
+        "etapes": [
+          {"texte":"Système : la tige. Référentiel terrestre, supposé galiléen. Forces : le poids, appliqué au milieu G de la tige, et la réaction de l'axe en O. La liaison est sans frottement : elle n'exerce pas de moment.","formules":[]},
+          {"texte":"Moment d'inertie de la tige par rapport à son extrémité. Un petit morceau de longueur ds, à la distance s de O, a pour masse m·ds/L.","formules":["J = ∫ s²·(m/L)·ds, de 0 à L","J = m·L²/3"]},
+          {"texte":"Moment du poids par rapport à l'axe. Le bras de levier est (L/2)·sin θ, et le poids ramène la tige vers la verticale.","formules":["M_O = −m·g·(L/2)·sin θ"]},
+          {"texte":"Théorème du moment cinétique, puis simplification par m·L.","formules":["J·θ̈ = −m·g·(L/2)·sin θ","(m·L²/3)·θ̈ = −m·g·(L/2)·sin θ","θ̈ + (3·g/(2·L))·sin θ = 0"]}
+        ],
+        "resultats": [
+          {"id":"J","symbole":"J","application":"0,3 × 1² / 3","expr":"m*L^2/3","unite":"kg·m²","decimales":3,"controle":{"mesure":"angle","instant":"0.4","attendu":"5*cos(0.4*sqrt(m*g*L/(2*J)))","parametres":{"theta0":5},"options":{}}}
+        ],
+        "conclusion": "L'équation est θ̈ + (3·g/(2·L))·sin θ = 0. La masse n'y figure pas. La tige se comporte comme un pendule simple de longueur 2·L/3."
+      },
+      {
+        "titre": "2) Période des petites oscillations",
+        "methode": "« Petites oscillations » autorise l'approximation sin θ ≈ θ, avec θ en radians. L'équation devient celle d'un oscillateur harmonique, θ̈ + ω₀²·θ = 0, dont on lit directement la pulsation.",
+        "etapes": [
+          {"texte":"On linéarise l'équation de la question 1.","formules":["θ̈ + (3·g/(2·L))·θ = 0"]},
+          {"texte":"On identifie la pulsation propre, puis la période.","formules":["ω₀ = √(3·g/(2·L))","T₀ = 2π/ω₀ = 2π·√(2·L/(3·g))"]}
+        ],
+        "resultats": [
+          {"id":"T0","symbole":"T₀","application":"2 × π × √(2 × 1 / (3 × 9,81))","expr":"2*pi*sqrt(2*L/(3*g))","unite":"s","decimales":2,"controle":{"mesure":"angle","instant":"T0/4","attendu":"0","parametres":{"theta0":5},"options":{}}}
+        ],
+        "conclusion": "Cette période est plus courte que celle d'un pendule simple de même longueur L, car la masse de la tige est en moyenne plus proche de l'axe. Elle ne vaut que pour de petits angles : lâchée de 60°, la tige oscille un peu plus lentement."
+      },
+      {
+        "titre": "3) Vitesse angulaire au passage par la verticale",
+        "methode": "On cherche une vitesse à une position donnée, sans le temps : c'est le signal de la conservation de l'énergie. La liaison est sans frottement et le poids est conservatif. Ici θ₀ = 60° n'est pas petit : on n'emploie pas l'approximation de la question 2.",
+        "etapes": [
+          {"texte":"Énergie cinétique d'un solide qui tourne autour d'un axe fixe.","formules":["E_c = ½·J·θ̇²"]},
+          {"texte":"Entre le lâcher et la verticale, le centre de masse G descend de la hauteur suivante.","formules":["h = (L/2)·(1 − cos θ₀)"]},
+          {"texte":"Conservation de l'énergie mécanique, avec une vitesse nulle au départ.","formules":["½·(m·L²/3)·ω² = m·g·(L/2)·(1 − cos θ₀)","ω² = 3·g·(1 − cos θ₀)/L","ω = √(3·g·(1 − cos θ₀)/L)"]},
+          {"texte":"C'est la norme de la vitesse angulaire. Au premier passage, θ diminue : dans l'animation, la valeur est donc négative.","formules":["θ̇ = −ω"]}
+        ],
+        "resultats": [
+          {"id":"w","symbole":"ω","application":"√(3 × 9,81 × (1 − cos(60°)) / 1)","expr":"sqrt(3*g*(1-cos(theta0*pi/180))/L)","unite":"rad/s","decimales":2,"controle":{"mesure":"w","instant":"0.43945","attendu":"-w","parametres":{},"options":{}}}
+        ],
+        "conclusion": "C'est la plus grande vitesse angulaire du mouvement. Pour θ₀ = 60°, sa valeur est la même que celle de ω₀, parce que 1 − cos 60° = 1/2 : c'est une coïncidence, ces deux grandeurs n'ont pas le même sens."
+      }
+    ]
+  },
   "verifications": [
     {"nom":"Conservation de l'énergie mécanique","type":"conservation","mesure":"Em","parametres":{},"options":{},"duree":20,"tolerance":0.001},
     {"nom":"Passage par la verticale en petites oscillations","type":"valeur","mesure":"angle","parametres":{"theta0":2},"options":{},"instant":0.40951,"attendu":0,"tolerance":0.01},
