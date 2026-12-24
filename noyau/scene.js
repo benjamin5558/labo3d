@@ -790,6 +790,19 @@
       },
       vecteursVisibles: function (visibles) { montrerVecteurs = !!visibles; },
 
+      // L'instant montré a sauté à t : les traces sont refaites depuis chemin, [{t, points}] avec un point par
+      // objet « trajectoire », et les grains en l'air disparaissent. À appeler avant rendre(). Renvoie faux si la
+      // scène n'a encore rien dessiné.
+      retracer: function (chemin, t) {
+        if (detruite || !objets) return false;
+        effacerTraces();
+        objets.filter(function (modele) { return modele && modele.retracer; }).forEach(function (modele, i) {
+          modele.retracer(chemin.map(function (c) { return [c.t, c.points[i]]; }), t, contexteObjets);
+        });
+        tempsPrecedent = t;
+        return true;
+      },
+
       // dt : secondes d'écran écoulées dans le mouvement (0 en pause). t : temps d'écran du moteur ;
       // s'il recule, le mouvement a recommencé et les traces sont effacées. Sans t, le temps avance de dt.
       rendre: function (y, p, o, dt, t) {

@@ -90,6 +90,7 @@
     this.defaut = false;
     this._instants = [];       // temps d’écran des derniers événements
     this._chocs = [];          // par événement : dernier déclenchement et écarts précédents
+    this._memoire = null;      // copie des deux précédents, refaite après chaque événement
     this._vrai = [];           // valeur de chaque condition dans l’état courant
     var motif;
     try {
@@ -137,6 +138,7 @@
       var etat = this._conditions(y, t);
       var declenches = etat.map(function (v, i) { return v && !vrai[i]; });
       var accumules = false;
+      this._memoire = null;
       // Tous les effets partent du même état ; si deux modifient le même état, le premier
       // événement déclaré l’emporte.
       var avantChoc = y, ecrits = [];
@@ -158,6 +160,7 @@
           moteur._chocs[i] = { t: t, ecarts: [] };
         }
         moteur._instants.push(t);
+        if (moteur.surEvenement) moteur.surEvenement(i, t);
       });
       // Un événement rendu faux par un effet peut se redéclencher dans le même pas ; celui
       // que l’effet d’un autre rend vrai reste « faux » ici : il suivra.
@@ -223,6 +226,31 @@
       this.t = this._nbPas * Labo.PAS;
       this._reste -= Labo.PAS;
     }
+  };
+
+  // Nombre d'étapes de calcul depuis le départ : t = etape() * Labo.PAS.
+  Labo.Moteur.prototype.etape = function () { return this._nbPas; };
+
+  function copierChocs(chocs) {
+    return chocs.map(function (c) { return { t: c.t, ecarts: c.ecarts }; });
+  }
+
+  // État complet, à ne pas modifier. restaurer() le reprend : la suite est la même au bit près.
+  Labo.Moteur.prototype.instantane = function () {
+    if (!this._memoire) this._memoire = { instants: this._instants.slice(), chocs: copierChocs(this._chocs) };
+    return { n: this._nbPas, y: this.y, vrai: this._vrai, memoire: this._memoire };
+  };
+  Labo.Moteur.prototype.restaurer = function (etat) {
+    this._nbPas = etat.n;
+    this._reste = 0;
+    this.t = etat.n * Labo.PAS;
+    this.arret = null;
+    this.defaut = false;
+    this.y = etat.y.slice();
+    this._vrai = etat.vrai;
+    this._instants = etat.memoire.instants.slice();
+    this._chocs = copierChocs(etat.memoire.chocs);
+    this._memoire = etat.memoire;
   };
 
   // Mesures calculées depuis l'état réel ; NaN pour une mesure qui échoue.

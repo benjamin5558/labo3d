@@ -932,7 +932,21 @@
       dates[n++] = temps;
     }
 
-    return { groupe: groupe, effacer: effacer, maj: function (o, ctx) {
+    // Refait la trace jusqu'à l'instant t : [[date, point en mètres]], par dates croissantes.
+    function retracer(chemin, t, ctx) {
+      effacer();
+      pas = 0.012;
+      temps = t;
+      chemin.forEach(function (c) {
+        if (!point(c[1])) { effacer(); return; }
+        ctx.place(va, c[1]);
+        if (n && vb.fromArray(xyz, 3 * (n - 1)).distanceTo(va) <= pas) return;
+        noter(va);
+        dates[n - 1] = c[0];
+      });
+    }
+
+    return { groupe: groupe, effacer: effacer, retracer: retracer, maj: function (o, ctx) {
       if (!point(o.point)) {
         effacer();
         return false;

@@ -1,4 +1,4 @@
-// Nombres écrits à la française et courbes en direct.
+// Nombres écrits à la française et tracé des courbes.
 (function (Labo) {
   'use strict';
 
@@ -82,70 +82,21 @@
 
   // --- Courbe ---
 
-  var ACCENT = '#1d5c9e', ENCRE = '#55616e', TRAIT = '#dfe4ea', POLICE = '12px "Segoe UI", system-ui, sans-serif';
-  var BAS = 18, HAUT = 8, DROITE = 8;  // px autour du tracé
-  var FENETRES = [0.2, 0.5, 1];        // parts de « duree » montrées au début du mouvement
+  var ACCENT = '#1d5c9e', ENCRE = '#55616e', GRILLE = '#ccd4dc', ZERO = '#98a2ad', TRAIT_EVENEMENT = '#7c8792';
+  var POLICE = 'px "Segoe UI", system-ui, sans-serif';
+  var DROITE = 8, HAUT = 8;            // px autour du tracé
+  var PALE = 0.38;                     // la suite, pas encore parcourue
+  var TRES_PALE = 0.15;                // l'ancienne suite, pendant qu'un réglage change
+  var EQUILIBRE_MIN = 4;               // px : un équilibre plus bref n'est pas tracé
+  var TRAITS_MIN = 5;                  // px entre deux traits d'événement
+  var GLISSE_ECHELLE = 0.08;           // s : l'échelle rejoint sa nouvelle valeur en douceur
 
-  // options : duree montrée (s d'écran), decimales de la mesure, couleur, et, pour l'axe du temps,
-  // facteur (unités de temps par seconde d'écran) et uniteTemps.
-  // ajouter() et vider() ne dessinent pas : appeler dessiner() une fois par image.
-  Labo.Courbe = function (canvas, options) {
-    var o = Object.assign({ decimales: 2, facteur: 1, uniteTemps: 's' }, options);
-    o.couleur = o.couleur || ACCENT;
-    this.canvas = canvas;
-    this.options = o;
-    this.points = [];                  // [t, v]
-    this.equilibre = null;             // valeur tracée en pointillé, ou null
-    this.largeur = 0;
-    this._change = true;
-    var courbe = this;
-    this._observateur = new ResizeObserver(function () { courbe._mesurer(); });
-    this._observateur.observe(canvas);
-  };
-
-  Labo.Courbe.prototype.ajouter = function (t, v) {
-    if (!Number.isFinite(v)) return;
-    this.points.push([t, v]);
-    while (this.points[0][0] < t - this.options.duree) this.points.shift();
-    this._change = true;
-  };
-
-  Labo.Courbe.prototype.vider = function () {
-    this.points = [];
-    this._change = true;
-  };
-
-  Labo.Courbe.prototype.placerEquilibre = function (v) {
-    if (v !== this.equilibre) this._change = true;
-    this.equilibre = v;
-  };
-
-  Labo.Courbe.prototype.detruire = function () { this._observateur.disconnect(); };
-
-  Labo.Courbe.prototype._mesurer = function () {
-    var densite = window.devicePixelRatio || 1;
-    this.largeur = this.canvas.clientWidth;
-    this.hauteur = this.canvas.clientHeight;
-    this.canvas.width = Math.round(this.largeur * densite);
-    this.canvas.height = Math.round(this.hauteur * densite);
-    this._change = true;
-  };
-
-  // Bornes et graduation de l'axe vertical, équilibre compris.
-  Labo.Courbe.prototype.echelle = function () {
-    var min = Infinity, max = -Infinity;
-    this.points.forEach(function (p) {
-      min = Math.min(min, p[1]);
-      max = Math.max(max, p[1]);
-    });
-    if (Number.isFinite(this.equilibre)) {
-      min = Math.min(min, this.equilibre);
-      max = Math.max(max, this.equilibre);
-    }
-    if (min > max) return { min: 0, max: 1, pas: 1 };
+  // Bornes rondes et graduation d'un axe vertical qui montre de min à max.
+  Labo.echelleCourbe = function (min, max, decimales) {
+    if (!(min <= max)) return { min: 0, max: 1, pas: 1 };
     // Une grandeur constante reste une ligne droite : le bruit de calcul n'est pas grossi.
     var taille = Math.max(Math.abs(min), Math.abs(max));
-    var dernierChiffre = Math.pow(10, -this.options.decimales + (taille > 0 && taille < PETIT ? ordre(taille) : 0));
+    var dernierChiffre = Math.pow(10, -decimales + (taille > 0 && taille < PETIT ? ordre(taille) : 0));
     var hauteur = Math.max(max - min, 0.04 * taille, 4 * dernierChiffre), milieu = (min + max) / 2;
     if (hauteur > max - min) {
       min = milieu - hauteur / 2;
@@ -155,78 +106,354 @@
     return { min: Math.floor(min / pas + 1e-6) * pas, max: Math.ceil(max / pas - 1e-6) * pas, pas: pas };
   };
 
-  Labo.Courbe.prototype.dessiner = function () {
+  Labo.COULEUR_COURBE = ACCENT;
+
+  // Dessine une ou deux grandeurs d'un enregistrement (Labo.Enregistrement) : la courbe entière pâle, la partie
+  // parcourue en couleur, un trait pointillé à l'instant présent.
+  // options : facteur (unités de temps par seconde d'écran), uniteTemps, grande (textes et graduations plus nombreux).
+  // poser(etat) puis dessiner(dt), une fois par image. etat :
+  //   series [{points, j, couleur}]  points de l'enregistrement, rang de la mesure
+  //   version, fin                   changent quand les points changent
+  //   fantome                        {points, evenements} de l'ancienne suite, ou null
+  //   debut, duree, tete             fenêtre et instant présent, en secondes d'écran
+  //   valeurs                        mesures à l'instant présent
+  //   echelle                        de Labo.echelleCourbe
+  //   marge                          px à gauche du tracé, ou rien ; voir marge()
+  //   equilibres [{de, a, v}]        valeurs tracées en tirets, chacune entre deux instants
+  //   evenements [{t, nom}]
+  //   changements [{t}]              réglages changés en route
+  //   lecture                        {t, valeurs} : instant survolé, ou null
+  // dt : secondes depuis le dernier dessin ; rien : l'échelle change d'un coup.
+  Labo.Courbe = function (canvas, options) {
+    this.canvas = canvas;
+    this.options = Object.assign({ facteur: 1, uniteTemps: 's', grande: false }, options);
+    this.etat = null;
+    this.bornes = null;                // échelle dessinée, qui rejoint etat.echelle
+    this.largeur = this.hauteur = 0;
+    this.traitsMontres = [];           // px
+    this.nomsMontres = [];             // [{texte, t, gauche, droite, bas}]
+    this.equilibresMontres = [];       // [{x1, x2, y}]
+    this.changementsMontres = [];      // px
+    this._dessine = '';
+    var courbe = this;
+    this._observateur = new ResizeObserver(function () { courbe._mesurer(); });
+    this._observateur.observe(canvas);
+  };
+  var proto = Labo.Courbe.prototype;
+
+  proto.detruire = function () { this._observateur.disconnect(); };
+  proto.poser = function (etat) { this.etat = etat; };
+
+  proto._mesurer = function () {
+    var densite = window.devicePixelRatio || 1;
+    this.largeur = this.canvas.clientWidth;
+    this.hauteur = this.canvas.clientHeight;
+    this.canvas.width = Math.round(this.largeur * densite);
+    this.canvas.height = Math.round(this.hauteur * densite);
+    this._dessine = '';
+  };
+  proto._police = function () { return (this.options.grande ? 14 : 12) + POLICE; };
+
+  function graduations(e) {
+    var liste = [], taille = Math.max(Math.abs(e.min), Math.abs(e.max));
+    for (var i = Math.ceil(e.min / e.pas - 1e-6); i * e.pas <= e.max + e.pas * 1e-6; i++) {
+      liste.push({ v: i * e.pas, texte: Labo.formaterAuPas(i * e.pas, e.pas, taille) });
+    }
+    return liste;
+  }
+  // Largeur que demandent les nombres de l'axe. La même pour des courbes voisines : leurs instants s'alignent.
+  proto.marge = function (echelle) {
+    var c = this.canvas.getContext('2d');
+    c.font = this._police();
+    return 6 + Math.ceil(Math.max.apply(null, graduations(echelle).map(function (g) { return c.measureText(g.texte).width; })));
+  };
+
+  // Instant <-> abscisse, d'après le dernier dessin.
+  proto.x = function (t) {
+    return this._gauche + (t - this.etat.debut) / this.etat.duree * (this.largeur - DROITE - this._gauche);
+  };
+  proto.instant = function (x) {
+    return this.etat.debut + Math.min(1, Math.max(0, (x - this._gauche) / (this.largeur - DROITE - this._gauche))) * this.etat.duree;
+  };
+  proto.y = function (v) {
+    var b = this.bornes;
+    return this._bas - (v - b.min) / (b.max - b.min) * (this._bas - this._haut);
+  };
+
+  // Un équilibre assez long pour se voir, sur une fenêtre de « duree » secondes.
+  proto.equilibreVisible = function (e, duree) {
+    var largeur = this.largeur - DROITE - (this._gauche || 0);
+    return this.largeur === 0 || (e.a - e.de) / duree * largeur >= EQUILIBRE_MIN;
+  };
+  // Où mettre une bulle de l × h px qui parle de l'instant t : à côté du trait, du côté où il y a la place, sans cacher
+  // un nom d'événement.
+  proto.placerBulle = function (t, l, h) {
+    var x = this.x(t), largeur = this.largeur, noms = this.nomsMontres;
+    var cotes = [x + 8, x - 8 - l].filter(function (g) { return g >= 0 && g + l <= largeur; });
+    if (!cotes.length) cotes = [Math.max(0, Math.min(x + 8, largeur - l))];
+    function haut(g) {
+      return noms.reduce(function (bas, n) { return g < n.droite + 2 && n.gauche - 2 < g + l ? Math.max(bas, n.bas) : bas; }, 0);
+    }
+    var libre = cotes.find(function (g) { return haut(g) === 0; }), gauche = libre === undefined ? cotes[0] : libre;
+    return { gauche: gauche, haut: Math.max(0, Math.min(haut(gauche), this.hauteur - h)) };
+  };
+
+  proto._rejoindre = function (dt) {
+    var vise = this.etat.echelle, b = this.bornes;
+    // Une échelle bien plus petite est prise d'un coup : ses graduations seraient trop nombreuses sur l'ancienne.
+    if (!b || dt === undefined || b.max - b.min > 4 * (vise.max - vise.min)) {
+      this.bornes = { min: vise.min, max: vise.max, pas: vise.pas };
+      return;
+    }
+    var f = 1 - Math.exp(-dt / GLISSE_ECHELLE), hauteur = vise.max - vise.min;
+    b.pas = vise.pas;
+    ['min', 'max'].forEach(function (cote) {
+      b[cote] += (vise[cote] - b[cote]) * f;
+      if (Math.abs(vise[cote] - b[cote]) < 0.002 * hauteur) b[cote] = vise[cote];
+    });
+  };
+
+  proto.dessiner = function (dt) {
     if (!this.largeur) this._mesurer();
-    if (!this._change || !this.largeur) return;
-    this._change = false;
-    var c = this.canvas.getContext('2d'), densite = this.canvas.width / this.largeur;
-    var o = this.options, points = this.points, largeur = this.largeur, hauteur = this.hauteur;
+    if (!this.largeur || !this.etat) return;
+    this._rejoindre(dt);
+    var s = this.etat, b = this.bornes, l = s.lecture;
+    var dessine = [s.version, s.fin, s.debut, s.duree, s.tete, s.marge, b.min, b.max, b.pas, l && l.t, s.evenements.length, !!s.fantome]
+      .concat(s.series.map(function (serie) { return serie.j + serie.couleur; })).join();
+    if (dessine === this._dessine) return;
+    this._dessine = dessine;
+
+    var c = this.canvas.getContext('2d'), densite = this.canvas.width / this.largeur, grande = this.options.grande, courbe = this;
+    var largeur = this.largeur, hauteur = this.hauteur, droite = largeur - DROITE;
     c.setTransform(densite, 0, 0, densite, 0, 0);
     c.clearRect(0, 0, largeur, hauteur);
-    c.font = POLICE;
+    c.font = this._police();
     c.lineWidth = 1;
-
-    // Axe vertical : la marge suit la plus longue graduation.
-    var e = this.echelle(), taille = Math.max(Math.abs(e.min), Math.abs(e.max)), graduations = [];
-    for (var i = 0; i <= Math.round((e.max - e.min) / e.pas); i++) {
-      var v = e.min + i * e.pas;
-      if (Math.abs(v) < e.pas / 1e6) v = 0;
-      graduations.push({ v: v, texte: Labo.formaterAuPas(v, e.pas, taille) });
-    }
-    var gauche = 6 + Math.max.apply(null, graduations.map(function (g) { return c.measureText(g.texte).width; }));
-    var bas = hauteur - BAS;
-    function y(v) { return bas - (v - e.min) / (e.max - e.min) * (bas - HAUT); }
-    c.textAlign = 'right';
-    c.textBaseline = 'middle';
-    graduations.forEach(function (g) {
-      var h = Math.round(y(g.v)) + 0.5;
-      c.strokeStyle = TRAIT;
+    c.lineJoin = 'round';
+    // Avec ceux de l'ancienne suite : le tracé ne change pas de hauteur pendant qu'un réglage est glissé.
+    var noms = new Set(s.evenements.concat(s.fantome ? s.fantome.evenements : []).map(function (e) { return e.nom; })).size;
+    var rangees = !noms ? 0 : noms > 1 && hauteur >= 130 ? 2 : 1, ligne = grande ? 17 : 14;
+    this._haut = HAUT + rangees * ligne;
+    this._bas = hauteur - (grande ? 24 : 18);
+    this._gauche = s.marge || this.marge(s.echelle);
+    var gauche = this._gauche, haut = this._haut, bas = this._bas;
+    function trait(x1, y1, x2, y2, couleur, tirets) {
+      c.strokeStyle = couleur;
+      c.setLineDash(tirets || []);
       c.beginPath();
-      c.moveTo(gauche, h);
-      c.lineTo(largeur - DROITE, h);
-      c.stroke();
-      c.fillStyle = ENCRE;
-      c.fillText(g.texte, gauche - 6, h);
-    });
-
-    // Axe du temps : la fenêtre s'élargit au début du mouvement, puis glisse.
-    var fin = points.length ? points[points.length - 1][0] : 0;
-    var montre = o.duree * FENETRES.find(function (f) { return f === 1 || fin <= o.duree * f; });
-    var debut = Math.max(0, fin - montre);
-    function x(t) { return gauche + (t - debut) / montre * (largeur - DROITE - gauche); }
-    var pasTemps = rond(montre * o.facteur / 4);
-    var dernier = Math.floor((debut + montre) * o.facteur / pasTemps + 1e-6);
-    c.textBaseline = 'alphabetic';
-    c.textAlign = 'center';
-    c.fillStyle = ENCRE;
-    for (var n = Math.ceil(debut * o.facteur / pasTemps - 1e-6); n <= dernier; n++) {
-      var texte = Labo.formaterAuPas(n * pasTemps, pasTemps, (debut + montre) * o.facteur) +
-        (n === dernier ? '\u00a0' + o.uniteTemps : '');
-      var demi = c.measureText(texte).width / 2, centre = x(n * pasTemps / o.facteur);
-      c.fillText(texte, Math.min(Math.max(centre, gauche + (n === 0 ? 0 : demi)), largeur - demi), hauteur - 4);
-    }
-
-    if (Number.isFinite(this.equilibre)) {
-      var hauteurEq = y(this.equilibre);
-      c.strokeStyle = ENCRE;
-      c.setLineDash([4, 4]);
-      c.beginPath();
-      c.moveTo(gauche, hauteurEq);
-      c.lineTo(largeur - DROITE, hauteurEq);
+      c.moveTo(x1, y1);
+      c.lineTo(x2, y2);
       c.stroke();
       c.setLineDash([]);
     }
 
-    if (points.length) {
-      c.strokeStyle = c.fillStyle = o.couleur;
-      c.lineWidth = 2;
-      c.lineJoin = 'round';
+    // --- Grille : tirets discrets, zéro plein ---
+    c.textAlign = 'right';
+    c.textBaseline = 'middle';
+    c.fillStyle = ENCRE;
+    // Une graduation sur deux, ou sur cinq, si elles seraient trop serrées.
+    var serre = 16 / (b.pas / (b.max - b.min) * (bas - haut)), sauter = serre <= 1 ? 1 : serre <= 2 ? 2 : 5;
+    graduations(b).forEach(function (g) {
+      if (Math.round(g.v / b.pas) % sauter) return;
+      var h = Math.round(courbe.y(g.v)) + 0.5;
+      trait(gauche, h, droite, h, g.v === 0 ? ZERO : GRILLE, g.v === 0 ? null : [2, 4]);
+      c.fillText(g.texte, gauche - 6, h);
+    });
+    this._temps(c, gauche, droite, hauteur);
+    var fin = s.debut + s.duree;
+    this.equilibresMontres = s.equilibres.filter(function (e) {
+      return e.de < fin && e.a > s.debut && courbe.equilibreVisible(e, s.duree);
+    }).map(function (e) {
+      return { x1: courbe.x(Math.max(e.de, s.debut)), x2: courbe.x(Math.min(e.a, fin)), y: Math.round(courbe.y(e.v)) + 0.5 };
+    });
+    this.equilibresMontres.forEach(function (e) { trait(e.x1, e.y, e.x2, e.y, ENCRE, [6, 4]); });
+
+    // --- Réglages changés en route : un trait à peine visible, et une pointe sur l'axe du temps ---
+    this.changementsMontres = s.changements.filter(function (x) { return x.t >= s.debut && x.t <= fin; }).map(function (x) { return courbe.x(x.t); });
+    this.changementsMontres.forEach(function (x) {
+      trait(x, haut - 4, x, bas, GRILLE);
+      c.fillStyle = ENCRE;
       c.beginPath();
-      points.forEach(function (p, i) { c[i ? 'lineTo' : 'moveTo'](x(p[0]), y(p[1])); });
-      c.stroke();
-      c.beginPath();
-      c.arc(x(fin), y(points[points.length - 1][1]), 3.5, 0, 2 * Math.PI);
+      c.moveTo(x, bas - 7);
+      c.lineTo(x + 4, bas);
+      c.lineTo(x - 4, bas);
       c.fill();
+    });
+
+    var places = this._placerEvenements(c, gauche, droite, rangees);
+    places.traits.forEach(function (x) { trait(x, haut - 4, x, bas, TRAIT_EVENEMENT, [1, 2]); });
+
+    // --- Courbes ---
+    var tete = this.x(s.tete);
+    c.save();
+    c.beginPath();
+    c.rect(gauche - 1, 0, droite - gauche + 2, hauteur);
+    c.clip();
+    s.series.forEach(function (serie) {
+      c.strokeStyle = serie.couleur;
+      c.lineWidth = 1.75;
+      if (s.fantome) {
+        c.globalAlpha = TRES_PALE;
+        courbe._tracer(c, { points: s.fantome.points, j: serie.j, ancienne: true }, Math.max(s.tete, s.fin * Labo.PAS), Infinity);
+      }
+      c.globalAlpha = PALE;
+      courbe._tracer(c, serie, s.tete, Infinity);
+      c.globalAlpha = 1;
+      c.lineWidth = grande ? 2.75 : 2.25;
+      courbe._tracer(c, serie, -Infinity, s.tete);
+    });
+    c.restore();
+    c.lineWidth = 1;
+
+    // --- Instant présent et instant lu ---
+    c.lineWidth = 1.25;
+    trait(tete, haut - 4, tete, bas, s.series[0].couleur, [2, 3]);
+    c.lineWidth = 1;
+    if (l) trait(this.x(l.t), haut - 4, this.x(l.t), bas, ENCRE);
+    s.series.forEach(function (serie) {
+      function point(t, v, rayon, plein) {
+        if (!Number.isFinite(v)) return;
+        c.beginPath();
+        c.arc(courbe.x(t), courbe.y(v), rayon, 0, 2 * Math.PI);
+        c.lineWidth = 2;
+        c.fillStyle = plein ? serie.couleur : '#fff';
+        c.strokeStyle = plein ? '#fff' : serie.couleur;
+        c.stroke();
+        c.fill();
+      }
+      point(s.tete, s.valeurs[serie.j], grande ? 5.5 : 4.5, true);
+      if (l) point(l.t, l.valeurs[serie.j], 3.5, false);
+    });
+
+    // --- Noms des événements, détourés de blanc ---
+    c.textAlign = 'left';
+    c.textBaseline = 'middle';
+    c.lineWidth = 4;
+    c.strokeStyle = '#fff';
+    c.fillStyle = ENCRE;
+    places.noms.forEach(function (n) {
+      var h = HAUT - 2 + (n.rangee + 0.5) * ligne;
+      n.bas = Math.ceil(h + ligne / 2);
+      c.strokeText(n.texte, n.gauche, h);
+      c.fillText(n.texte, n.gauche, h);
+    });
+    this.traitsMontres = places.traits;
+    this.nomsMontres = places.noms;
+  };
+
+  // La série entre deux instants, prolongée jusqu'au présent, qui tombe entre deux points gardés.
+  proto._tracer = function (c, serie, de, a) {
+    var points = serie.points, s = this.etat, j = serie.j, courbe = this, commence = false;
+    if (!points.length) return;
+    function aller(t, v) {
+      if (!Number.isFinite(v)) { commence = false; return; }
+      c[commence ? 'lineTo' : 'moveTo'](courbe.x(t), courbe.y(v));
+      commence = true;
     }
+    c.beginPath();
+    if (de === s.tete && !serie.ancienne) aller(s.tete, s.valeurs[j]);
+    // Premier point utile : le dernier avant la fenêtre ou avant « de ».
+    var debut = Math.max(s.debut, de), bas = 0, haut = points.length - 1;
+    while (bas < haut) {
+      var milieu = (bas + haut + 1) >> 1;
+      if (points[milieu].n * Labo.PAS <= debut) bas = milieu;
+      else haut = milieu - 1;
+    }
+    var fin = Math.min(a, s.debut + s.duree);
+    for (var i = bas; i < points.length; i++) {
+      var t = points[i].n * Labo.PAS;
+      if (t <= de) continue;
+      if (t > a) break;
+      aller(t, points[i].valeurs[j]);
+      if (t > fin) break;                        // un point de plus : la courbe va jusqu'au bord
+    }
+    if (a === s.tete) aller(s.tete, s.valeurs[j]);
+    c.stroke();
+  };
+
+  proto._temps = function (c, gauche, droite, hauteur) {
+    var s = this.etat, o = this.options, fin = s.debut + s.duree;
+    var pas = rond(s.duree * o.facteur / (this.largeur > 480 ? 8 : 4)), dernierRang = Math.floor(fin * o.facteur / pas + 1e-6);
+    c.textBaseline = 'alphabetic';
+    c.textAlign = 'center';
+    c.fillStyle = ENCRE;
+    for (var n = Math.ceil(s.debut * o.facteur / pas - 1e-6); n <= dernierRang; n++) {
+      var texte = Labo.formaterAuPas(n * pas, pas, fin * o.facteur) + (n === dernierRang ? '\u00a0' + o.uniteTemps : '');
+      var demi = c.measureText(texte).width / 2, centre = this.x(n * pas / o.facteur);
+      c.fillText(texte, Math.min(Math.max(centre, gauche + demi - 2), this.largeur - demi), hauteur - 5);
+    }
+  };
+
+  // Des traits jamais serrés ; un nom à droite de son trait, sinon à gauche, sinon une ligne plus bas, sinon rien :
+  // il reste lisible en survolant la courbe et sur la barre de temps.
+  proto._placerEvenements = function (c, gauche, droite, rangees) {
+    var s = this.etat, traits = [], montres = [], courbe = this;
+    s.evenements.forEach(function (e) {
+      if (e.t < s.debut || e.t > s.debut + s.duree + Labo.PAS) return;
+      var x = Math.min(courbe.x(e.t), droite);
+      if (traits.length && x - traits[traits.length - 1] < TRAITS_MIN) return;
+      traits.push(x);
+      montres.push(e);
+    });
+    var noms = [], libre = [gauche, gauche];
+    montres.forEach(function (e, i) {
+      var texte = e.nom, max = 0.45 * (droite - gauche);
+      while (texte.length > 3 && c.measureText(texte).width > max) texte = texte.replace(/…$/, '').slice(0, -1).trimEnd() + '…';
+      var l = c.measureText(texte).width, x = traits[i], suivant = i + 1 < traits.length ? traits[i + 1] : droite + 1;
+      var essais = [[0, x + 4, suivant - 2], [0, x - 4 - l, x], [1, x + 4, droite], [1, x - 4 - l, x]];
+      var bon = essais.find(function (p) { return p[0] < rangees && p[1] >= libre[p[0]] && p[1] + l <= Math.min(p[2], droite); });
+      // À gauche, le nom ne passe pas sur le trait d'avant.
+      if (!texte || !bon || (bon === essais[1] && i && traits[i - 1] > bon[1] - 2)) return;
+      noms.push({ texte: texte, t: e.t, gauche: bon[1], droite: bon[1] + l, rangee: bon[0] });
+      libre[bon[0]] = bon[1] + l + 6;
+    });
+    return { traits: traits, noms: noms };
+  };
+
+  // --- Gestes sur une courbe ---
+
+  var DEBUT_GLISSE = 8;                // px : au doigt, avant de déplacer le temps
+  var LECTURE_DOIGT = 2500;            // ms : la valeur lue reste après un toucher
+
+  // actions : lire(t ou null), aller(t), lacher(). La souris lit en survolant et déplace le temps en appuyant ; le doigt
+  // lit en touchant et déplace le temps en glissant de côté. Un glissement vertical reste au défilement de la page
+  // (touch-action: pan-y dans style.css) : le navigateur annule alors le geste.
+  Labo.suivreGestes = function (courbe, signal, actions) {
+    var canvas = courbe.canvas, geste = null, minuterie = 0;
+    function ecouter(type, f) { canvas.addEventListener(type, f, { signal: signal }); }
+    function instant(e) { return courbe.instant(e.clientX - canvas.getBoundingClientRect().left); }
+    function lire(t) {
+      clearTimeout(minuterie);
+      actions.lire(t);
+    }
+    ecouter('pointerdown', function (e) {
+      if (e.button !== 0 || !e.isPrimary || !courbe.etat) return;
+      geste = { id: e.pointerId, x: e.clientX, glisse: e.pointerType === 'mouse' };
+      if (geste.glisse) prendre(e);
+      lire(instant(e));
+    });
+    function prendre(e) {
+      geste.glisse = true;
+      try { canvas.setPointerCapture(e.pointerId); } catch (erreur) { /* pointeur déjà relevé */ }
+      actions.aller(instant(e));
+    }
+    ecouter('pointermove', function (e) {
+      if (!courbe.etat) return;
+      if (geste && geste.id === e.pointerId) {
+        if (geste.glisse) actions.aller(instant(e));
+        else if (Math.abs(e.clientX - geste.x) > DEBUT_GLISSE) prendre(e);
+        lire(instant(e));
+      } else if (!geste && e.pointerType !== 'touch') lire(instant(e));
+    });
+    function finir(e, garder) {
+      if (!geste || geste.id !== e.pointerId) return;
+      if (geste.glisse) actions.lacher();
+      geste = null;
+      if (!garder) lire(null);
+      else if (e.pointerType !== 'mouse') minuterie = setTimeout(function () { if (!signal.aborted) actions.lire(null); }, LECTURE_DOIGT);
+    }
+    ecouter('pointerup', function (e) { finir(e, true); });
+    ecouter('pointercancel', function (e) { finir(e, false); });
+    ecouter('pointerleave', function (e) { if (!geste && e.pointerType === 'mouse') lire(null); });
   };
 })(window.Labo = window.Labo || {});

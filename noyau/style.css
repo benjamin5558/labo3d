@@ -204,7 +204,18 @@ body:has(> #animation), body:has(> #accueil) { margin: 0; background: #fff; }
 .animation .arret p { min-width: 0; overflow-wrap: anywhere; }
 .animation .arret button { flex: none; }
 .animation .pause { min-width: 104px; }
-.animation .horloge { margin-left: auto; text-align: right; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.animation .defilement { display: flex; align-items: center; gap: 14px; padding: 0 12px; background: #fff; }
+.animation .rail { position: relative; flex: 1; min-width: 0; }
+.animation .defilement + .temps { padding-top: 0; }
+/* Parcouru, calculé, pas encore calculé. */
+.animation .instants::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, var(--accent) var(--part), #b9c4cf var(--part) var(--calcule), #e6eaef var(--calcule));
+}
+.animation .marques { position: absolute; inset: 0 9px; pointer-events: none; }     /* demi-largeur du bouton du curseur */
+.animation .marques span { position: absolute; top: 50%; width: 2px; height: 14px; margin: -7px 0 0 -1px; border-radius: 1px; background: var(--gris); }
+/* Réglage changé en route : une pointe sous la barre. */
+.animation .marques .changement { top: calc(50% + 9px); width: 8px; height: 7px; margin: 0 0 0 -4px; border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.animation .horloge { min-width: 7.5em; text-align: right; line-height: 1.25; font-variant-numeric: tabular-nums; }
 .animation .horloge span { display: block; }
 .animation .vitesse { color: var(--gris); font-size: 13px; }
 
@@ -215,20 +226,55 @@ body:has(> #animation), body:has(> #accueil) { margin: 0; background: #fff; }
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 0 12px;
-  padding: 3px 0;
+  padding: 2px 0;
 }
 .animation .mesure .nom { overflow-wrap: anywhere; text-wrap: balance; line-height: 1.25; }
 .animation .valeur { font-weight: 600; font-variant-numeric: tabular-nums; }
-.animation .valeur { font-size: 17px; white-space: nowrap; }
+.animation .valeur { font-size: 17px; line-height: 1.25; white-space: nowrap; }
 .animation .unite { color: var(--gris); font-size: 13px; font-weight: 400; }
 .animation .equilibre { grid-column: 1 / 3; justify-self: end; color: var(--gris); font-size: 13px; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .animation .courbes { flex: 1; display: flex; flex-direction: column; min-height: min-content; }
-.animation .courbe { flex: 1 0 104px; display: flex; flex-direction: column; max-height: 200px; margin-bottom: 6px; }
-.animation .courbe figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; font-size: 13px; }
-.animation .repere { display: flex; align-items: center; gap: 6px; color: var(--gris); }
+.animation .courbes .entete { min-height: 30px; }
+.animation .courbe { flex: 1 0 auto; display: flex; flex-direction: column; max-height: 280px; margin-bottom: 6px; }
+.animation .courbe figcaption { display: flex; align-items: center; gap: 0 12px; font-size: 13px; }
+.animation .courbe .nom { min-width: 0; margin-right: auto; overflow-wrap: anywhere; line-height: 1.25; }
+.animation .loupe { flex: none; width: 32px; min-height: 28px; height: 28px; margin: -2px -4px -2px 0; padding: 0; background: none; color: var(--gris); }
+.animation .loupe:hover { color: var(--accent); }
+.animation .loupe svg { display: block; width: 16px; height: 16px; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.animation .repere { flex: none; display: flex; align-items: center; white-space: nowrap; gap: 6px; color: var(--gris); }
 .animation .repere::before { content: ""; width: 20px; border-top: 1px dashed var(--gris); }
-.animation .trace { position: relative; flex: 1; min-height: 0; }
-.animation .trace canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.animation .trace { position: relative; flex: 1 0 86px; min-height: 0; }
+.animation .trace canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: pan-y; }
+.animation .lecture {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: 100%;
+  padding: 1px 7px;
+  border-radius: 4px;
+  width: max-content;
+  background: var(--encre);
+  color: #fff;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: pre-wrap;
+  pointer-events: none;
+}
+.animation .lecture.vide { visibility: hidden; }
+.animation .bulle-temps { top: auto; bottom: calc(50% + 14px); z-index: 2; }
+
+/* Une courbe en grand : la scène garde le haut, la barre de temps reste dessous. */
+.animation .grande { position: absolute; inset: 42% 0 0; display: flex; flex-direction: column; padding: 4px 12px 6px; border-top: 1px solid var(--trait); background: #fff; }
+.animation.agrandie .scene { bottom: 58%; }
+.animation.agrandie .arret:not(.vide) { top: 8px; bottom: auto; }
+.animation .grande .entete { flex: none; gap: 4px 16px; padding: 4px 0; }
+.animation .cles { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 20px; flex: 1; min-width: 0; }
+.animation .cles .repere { align-self: center; }
+.animation .cle strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+.animation .cle .trait { display: inline-block; width: 18px; height: 3px; margin-right: 8px; border-radius: 2px; vertical-align: middle; }
+.animation .grande button { flex: none; }
+.animation .comparer { flex: none; display: flex; align-items: center; gap: 8px; color: var(--gris); }
+.animation .comparer select { max-width: 15em; height: 40px; padding: 0 8px; border: 1px solid #aab4bf; border-radius: 6px; background: #fff; color: var(--encre); font: inherit; }
 
 /* --- Textes sous l'animation --- */
 .animation .dossier {

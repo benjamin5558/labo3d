@@ -159,16 +159,18 @@ button, [role=tab], .retour, .bornes, .legende, .option, .vues, .temps { -webkit
 .telephone .temps { gap: 6px; padding: 6px 10px; }
 .telephone .temps button { flex: none; min-width: 0; min-height: 44px; padding: 0 12px; font-size: 14px; }
 .telephone .temps .pause { min-width: 86px; }
-.telephone .horloge { min-width: 0; font-size: 14px; white-space: nowrap; }
-/* Sur le bas de la scène : la ligne des boutons n'a pas la place. */
-.telephone .vitesse { position: absolute; z-index: 2; left: 8px; bottom: 64px; padding: 0 6px; border-radius: 6px; background: rgba(255, 255, 255, .92); font-size: 13px; pointer-events: none; }
-.telephone .vitesse:empty { display: none; }
-@media (max-width: 379.98px) {                          /* 375 px : « t = 140,8 min » doit tenir */
+.telephone .defilement { flex: none; gap: 10px; padding: 0 10px; }
+.telephone .marques { inset: 0 15px; }
+.telephone .marques .changement { top: calc(50% + 15px); }
+.telephone .bulle-temps { bottom: calc(50% + 20px); }
+.telephone .horloge { min-width: 5.6em; font-size: 14px; white-space: nowrap; }
+.telephone .vitesse { min-width: 0; margin-left: auto; font-size: 13px; line-height: 1.2; text-align: right; }
+@media (max-width: 379.98px) {          /* 375 px : l'allure tient à côté des boutons */
   .telephone .temps { gap: 4px; padding-left: 6px; padding-right: 6px; }
   .telephone .temps button { padding: 0 8px; }
   .telephone .temps .pause { min-width: 78px; }
 }
-.telephone .arret:not(.vide) { bottom: 26px; }
+.telephone .arret:not(.vide) { bottom: 14px; }
 .telephone .arret { bottom: 8px; gap: 10px; padding: 6px 6px 6px 12px; font-size: 14px; }
 .telephone .volets { grid-area: volets; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--trait); }
 .telephone .onglets { flex: none; display: flex; border-bottom: 1px solid var(--trait); }
@@ -211,10 +213,23 @@ button, [role=tab], .retour, .bornes, .legende, .option, .vues, .temps { -webkit
 .telephone .mesures { padding-top: 6px; }
 .telephone .mesure { padding: 9px 0; border-bottom: 1px solid var(--trait); }
 .telephone .mesure:last-child { border: 0; }
-.telephone .valeur { font-size: 19px; }
+.telephone .valeur { font-size: 19px; line-height: 1.4; }
 .telephone .courbes { display: block; padding-top: 10px; }
 .telephone .courbe { height: 150px; max-height: none; margin-bottom: 14px; }
 .telephone .courbe figcaption { font-size: 14px; }
+.telephone .courbe .loupe { width: 44px; height: 44px; min-height: 44px; margin: -12px -12px -12px 0; }
+.telephone .courbe .loupe svg { width: 18px; height: 18px; }
+.telephone .lecture { font-size: 14px; }
+
+/* Une courbe en grand prend la place des onglets. */
+.telephone.agrandie .poste { grid-template-rows: auto auto minmax(0, 1fr) 0; }
+.telephone.agrandie .volets { display: none; }
+.telephone.agrandie .temps { padding-bottom: calc(env(safe-area-inset-bottom) + 6px); }
+.telephone .grande .entete { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.telephone .comparer { grid-row: 2; grid-column: 1 / -1; }
+.telephone .comparer select { flex: 1; min-width: 0; max-width: none; height: 44px; font-size: 16px; }
+.telephone .cles { font-size: 15px; }
+.animation.telephone .grande button { min-height: 44px; }
 
 .telephone .dossier { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 14px 0 0; }
 .telephone .dossier .comparaison { grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -229,6 +244,14 @@ button, [role=tab], .retour, .bornes, .legende, .option, .vues, .temps { -webkit
   .telephone .vues { padding-top: 6px; }
   .telephone .temps { padding-bottom: calc(env(safe-area-inset-bottom) / 2 + 6px); }
   .telephone .titre { padding-left: 4px; }
+  .telephone.agrandie .poste { grid-template: minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: "scene"; }
+  .telephone.agrandie :is(.titre, .avertissement, .vues) { display: none; }
+  .telephone.agrandie .centre { border: 0; }
+  .telephone.agrandie .scene { visibility: hidden; }
+  .telephone.agrandie .grande { inset: 0; border: 0; }
+  .telephone .grande .entete { display: flex; }
+  .telephone .comparer select { max-width: 12em; }
+  .telephone.agrandie .arret:not(.vide) { top: auto; bottom: 34px; }
   .telephone .annonces:has(.pret > button) + .entete { margin-top: 0; }     /* colonne trop étroite pour les deux */
 }
 

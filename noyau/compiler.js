@@ -47,6 +47,7 @@
       constantes: [], etat: [], intermediaires: [], arrets: [], evenements: [], mesures: [],
       objets: [], vecteurs: [],
       relances: new Set(),            // réglages et options qui changent le départ
+      calculs: new Set(),             // réglages et options dont dépendent le mouvement ou les mesures
       utilises: new Map()             // réglage -> valeur que le calcul prend vraiment
     };
 
@@ -200,6 +201,12 @@
       });
       return ensemble;
     }
+    // Formule du calcul : retient les réglages dont elle dépend.
+    function suivie(v, ou, noms) {
+      var lu = formule(v, ou, noms);
+      ajouterOrigines(lu.utilises, code.calculs);
+      return lu.f;
+    }
     chaque('intermediaires', 100, function (x, ou) {
       var lu = formule(x.expr, ou + '.expr');
       if (identifiant(x.id, ou + '.id', pris)) {
@@ -223,20 +230,20 @@
       code.etat.push({
         id: e.id,
         depart: depart.f,
-        derivee: expr(e.derivee, ou + '.derivee')
+        derivee: suivie(e.derivee, ou + '.derivee')
       });
     });
 
     // --- Arrêts, événements, mesures ---
     chaque('arrets', 20, function (a, ou) {
       texte(a.message, ou + '.message');
-      code.arrets.push({ si: expr(a.si, ou + '.si'), message: a.message });
+      code.arrets.push({ si: suivie(a.si, ou + '.si'), message: a.message });
     });
 
     if (donnees.evenements !== undefined) {
       chaque('evenements', 20, function (ev, ou) {
         texte(ev.nom, ou + '.nom');
-        var si = expr(ev.si, ou + '.si');
+        var si = suivie(ev.si, ou + '.si');
         var effets = [];
         var cibles = estObjet(ev.effets) ? Object.keys(ev.effets) : [];
         if (cibles.length === 0 || cibles.length > 20) {
@@ -245,7 +252,7 @@
         }
         cibles.forEach(function (id) {
           if (!etats.has(id)) erreur(ou + '.effets', 'état inconnu « ' + citer(id) + ' »');
-          else effets.push({ rang: rangs.get(id), f: expr(ev.effets[id], ou + '.effets.' + id) });
+          else effets.push({ rang: rangs.get(id), f: suivie(ev.effets[id], ou + '.effets.' + id) });
         });
         code.evenements.push({ nom: ev.nom, si: si, effets: effets });
       });
@@ -262,9 +269,9 @@
       }
       code.mesures.push({
         id: m.id,
-        f: expr(m.expr, ou + '.expr'),
+        f: suivie(m.expr, ou + '.expr'),
         equilibre: m.equilibre === undefined || m.equilibre === null ? null :
-          expr(m.equilibre, ou + '.equilibre', fixesAvecPrecedents)
+          suivie(m.equilibre, ou + '.equilibre', fixesAvecPrecedents)
       });
     });
     liste(donnees.courbes, 'courbes', 30).forEach(function (id, i) {
@@ -450,6 +457,9 @@
     }
 
     function vrai(x) { return x !== 0 && !Number.isNaN(x); }
+    var traces = code.objets.filter(function (objet) { return objet.type === 'trajectoire'; }).map(function (objet) {
+      return objet.champs.find(function (c) { return c[0] === 'point'; })[1];
+    });
 
     var fiche = {
       id: identifiantFiche(donnees.titre),
@@ -468,6 +478,8 @@
       relance: function (id) {
         return code.relances.has(id) || donnees.parametres.concat(donnees.options).some(function (x) { return x.id === id && x.redemarre; });
       },
+      // Le mouvement ou une mesure dépendent-ils de ce réglage ? Sinon, il ne change que l'image.
+      calcule: function (id) { return code.calculs.has(id) || fiche.relance(id); },
       // Valeur que le calcul prend pour ce réglage : la sienne, sauf si une option ou un autre la remplace.
       valeurUtilisee: function (id, p, o) {
         return code.utilises.has(id) ? code.utilises.get(id)(portee(null, p, o, 0)) : p[id];
@@ -545,6 +557,15 @@
           })
         };
       },
+      // Le point suivi par chaque objet « trajectoire », dans l'ordre de la fiche.
+      traces: function (y, p, o, tau) {
+        var s = portee(y, p, o, tau);
+        return traces.map(function (point) { return point(s); });
+      },
+      // Durée d'écran de la plus longue trace ; 0 sans trace.
+      dureeTraces: donnees.objets.reduce(function (max, objet) {
+        return objet.type === 'trajectoire' ? Math.max(max, objet.duree / k) : max;
+      }, 0),
       // Remplacée par la scène 3D.
       construireScene: function () { return { maj: function () {} }; }
     };

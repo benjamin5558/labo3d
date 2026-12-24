@@ -1,13 +1,27 @@
-// Page d'une animation : scène, réglages, mesures, courbes et textes de la fiche.
+// Page d'une animation : scène, barre de temps, réglages, mesures, courbes et textes de la fiche.
+// Le mouvement est calculé d'avance (enregistrement.js) ; la page montre un de ses instants.
 // Tous les textes de la fiche passent par textContent.
 (function (Labo) {
   'use strict';
 
   var DT_MAX = 0.05;           // s : retour d'un onglet caché ou recadrage, le mouvement ne saute pas
   var RALENTI = 0.3;
-  var FENETRE = 10;            // s d'écran montrées par les courbes
+  var HORIZON = 10;            // s d'écran montrées par les courbes si le mouvement ne s'arrête pas
+  var HORIZON_MAX = 20;        // au plus, pour un mouvement qui s'arrête ou se répète
+  var PERIODES = 4;            // montrées, si le mouvement se répète
+  var DUREE_MIN = 3;           // s : quatre périodes très courtes défileraient trop vite
+  var SUITE = 0.2;             // part de la fenêtre gardée à la suite quand elle glisse
+  var AVANCE = 2;              // s calculées au-delà de la fenêtre
+  var CALCUL_MS = 6;           // calcul de la suite, par image
+  var PREMIER_CALCUL_MS = 60;  // à l'ouverture : la plupart des mouvements sont alors déjà entiers
+  var GLISSE_DUREE = 0.08;     // s : la fenêtre change de durée en douceur
+  var ATTENTE_CALCUL = 0.15;   // s après un réglage, avant de recalculer la suite
   var RYTHME_MESURES = 0.1;    // s entre deux écritures des mesures : plus vite, illisible
   var RYTHME_COURBES = 0.03;
+  var ECHELLE_MESURE = 10;     // s : passé qui choisit l'écriture d'une mesure
+  var DEUXIEME = '#b4540a';    // courbe comparée, si les deux ont la même couleur
+  var MEME_GESTE = 0.7;        // s entre deux crans d'un même réglage, au clavier ou en appuyant plusieurs fois
+  var PROCHE = 10;             // px autour de la marque d'un changement où elle se lit
   var ATTENTE_APPUI = 0.4;     // s avant qu'un bouton − ou + maintenu ne continue
   var DUREE_APPUI = 4;         // s pour parcourir ensuite toute la plage
   var ATTENTE_ECHELLE = 0.5;   // s après un changement avant de réécrire une mesure devenue très petite
@@ -140,6 +154,91 @@
     var maintien = null;                         // bouton − ou + maintenu
     var cadrage = null;                          // s avant le prochain recadrage, ou null
     var ecrireMesures = true;                    // à la prochaine image, sans attendre le rythme
+    var PAS = Labo.PAS;
+
+    // --- Enregistrement et instant montré ---
+    // « moteur » est toujours dans l'état de l'instant montré, réglages de cet instant compris.
+    var enregistrement = new Labo.Enregistrement(fiche, moteur.p, moteur.o);
+    var morceau = enregistrement.morceaux[0];    // réglages montrés
+    var tete = 0;                                // instant montré, s d'écran
+    var voulu = null;                            // instant demandé mais pas encore calculé
+    var debut = 0, duree = HORIZON;              // fenêtre des courbes et de la barre de temps
+    var dureeVisee = HORIZON;                    // « duree » la rejoint en douceur
+    var etapeDuree = '', finie = false;          // ce qui a déjà servi à choisir la durée
+    var attenteCalcul = 0, premierCalcul = true;
+    var saut = true;                             // l'instant montré n'est pas la suite du précédent
+    var dessinerVite = true;                     // courbes à la prochaine image, sans attendre le rythme
+
+    function placer(n) {
+      var m = enregistrement.lire(moteur, n);
+      if (m === morceau) return;
+      morceau = m;
+      relireReglages();
+    }
+    // Va à un instant, dans les deux sens.
+    function allerA(t) {
+      t = Math.max(enregistrement.premier * PAS, Math.min(t, debut + duree));
+      var n = Math.round(t / PAS);
+      voulu = n > enregistrement.fin && enregistrement.arret === null ? n : null;
+      placer(n);
+      tete = moteur.t;
+      saut = dessinerVite = true;
+      depuisChangement = 0;
+      ecrireMesures = true;
+      montrerInstant();
+      ecrireHorloge();
+    }
+    // Le temps passe. L'instant montré est calculé tout de suite s'il ne l'est pas encore.
+    function avancer(dt) {
+      var n = Math.floor((tete + dt) / PAS + 1e-6);
+      enregistrement.calculer(n);
+      tete = n >= enregistrement.fin && enregistrement.arret !== null ? enregistrement.fin * PAS : tete + dt;
+      placer(n);
+      // La fenêtre glisse avant que la suite manque, sans jamais sauter ni dépasser la fin.
+      var max = enregistrement.arret === null ? Infinity : enregistrement.fin * PAS - duree;
+      debut = Math.max(debut, tete - duree, Math.min(tete - (1 - SUITE) * duree, max, debut + 3 * dt));
+    }
+    // Après un retour au bord gauche : montrer le passé d'avant, s'il est gardé.
+    function recentrer() {
+      var premier = enregistrement.premier * PAS;
+      if (tete < debut + 0.1 * duree) debut = Math.max(premier, Math.min(debut, tete - duree / 2));
+    }
+
+    // Durée montrée : celle du mouvement s'il s'arrête, quelques périodes s'il se répète, sinon HORIZON.
+    // Après un réglage en route, elle ne fait que grandir : les axes ne bougent pas pour rien.
+    function choisirDuree() {
+      var e = enregistrement, fin = e.fin * PAS, arrete = e.arret !== null && fin <= HORIZON_MAX;
+      if (!arrete && fin < HORIZON) {
+        dureeVisee = Math.max(dureeVisee, fin - debut);
+        return;
+      }
+      // Une répétition trop lente pour se voir sur HORIZON est cherchée de nouveau sur HORIZON_MAX.
+      var connu = fin >= HORIZON_MAX ? HORIZON_MAX : HORIZON;
+      var etape = e.version + ' ' + (arrete ? 'arret' : connu);
+      if (etape === etapeDuree) return;
+      etapeDuree = etape;
+      var vise = arrete ? Math.max(fin, PAS) : HORIZON;
+      if (!arrete && !e.vifs) {
+        var periode = e.periode(connu);
+        if (periode) vise = Math.min(HORIZON_MAX, Math.max(DUREE_MIN, PERIODES * periode));
+      }
+      if (!e.vifs) dureeVisee = vise;
+      else if (arrete || finie) dureeVisee = Math.max(dureeVisee, vise);
+      finie = arrete;
+    }
+    function calculerSuite(ecoule) {
+      attenteCalcul -= ecoule;
+      if (attenteCalcul > 0) return;
+      var jusqua = Math.max(HORIZON_MAX, debut + duree + AVANCE);
+      enregistrement.calculer(Math.ceil(jusqua / PAS), premierCalcul ? PREMIER_CALCUL_MS : CALCUL_MS);
+      choisirDuree();
+      if (premierCalcul || calme || Math.abs(dureeVisee - duree) < 0.002 * dureeVisee) duree = dureeVisee;
+      else duree += (dureeVisee - duree) * (1 - Math.exp(-ecoule / GLISSE_DUREE));
+      debut = Math.max(debut, tete - duree);
+      // La fin vient d'être trouvée : pas de vide après elle.
+      if (enregistrement.arret !== null && !enregistrement.vifs) debut = Math.min(debut, Math.max(0, enregistrement.fin * PAS - duree));
+      premierCalcul = false;
+    }
 
     // Une erreur de la 3D laisse les réglages, les mesures et les courbes utilisables.
     function dansScene(action) {
@@ -197,6 +296,7 @@
         s.recadrer(moteur.p, moteur.o);
         s.reprendre(regard);
       });
+      saut = true;
     }
     ecouter(document, 'visibilitychange', function () {
       precedente = null;                         // le temps passé ailleurs ne compte pas
@@ -205,17 +305,91 @@
       if (pertes.length <= PERTES_MAX) refaireScene();
     });
 
-    function relancer() {
-      moteur.redemarrer();
-      courbes.forEach(function (c) { c.trace.vider(); });
+    // Un nouveau départ prend les derniers réglages choisis, même si l'instant montré en a d'autres, plus anciens.
+    // sauf : id du réglage qui vient d'être changé, qui garde sa valeur.
+    function reprendreDerniers(sauf) {
+      var m = enregistrement.morceaux[enregistrement.morceaux.length - 1];
+      if (m === morceau) return;
+      [[moteur.p, m.p], [moteur.o, m.o]].forEach(function (x) {
+        Object.keys(x[1]).forEach(function (id) { if (id !== sauf) x[0][id] = x[1][id]; });
+      });
+      morceau = m;
+      relireReglages();
+    }
+    // Un nouveau mouvement, avec les réglages de « moteur ». S'ils n'ont pas changé en route, le mouvement est déjà calculé.
+    function relancer(attente) {
+      var e = enregistrement;
+      function pareil(a, b) { return Object.keys(b).every(function (id) { return a[id] === b[id]; }); }
+      if (e.vifs || e.premier > 0 || !pareil(moteur.p, e.morceaux[0].p) || !pareil(moteur.o, e.morceaux[0].o)) {
+        e.recommencer(moteur.p, moteur.o);
+        attenteCalcul = attente || 0;
+      }
+      morceau = e.morceaux[0];
+      debut = 0;
+      allerA(0);
+      oublierEchelles();
+    }
+    // Un curseur tenu, un bouton maintenu ou des crans rapprochés du même réglage : un seul geste, donc une seule marque.
+    var geste = 0, regle = null, depuisReglage = 0;        // regle : id du dernier réglage changé en route
+    function suivreGeste(id) {
+      var continu = tenu === 'pointeur' || (maintien && maintien.duree > 0) || depuisReglage < MEME_GESTE;
+      if (id !== regle || !continu) geste++;
+      regle = id;
+      depuisReglage = 0;
+    }
+    // La suite dépend d'un nouveau réglage : elle est refaite à partir de l'instant montré.
+    function refaireSuite(id) {
+      suivreGeste(id);
+      morceau = enregistrement.changer(moteur.etape(), moteur.p, moteur.o, geste);
+      enregistrement.calculer(enregistrement.fin + 1);     // un mouvement fini le reste-t-il ?
+      placer(moteur.etape());
+      attenteCalcul = ATTENTE_CALCUL;
+      voulu = null;
       oublierEchelles();
     }
     function recadrerBientot() { cadrage = ATTENTE_CADRAGE; }
     // Après un changement de réglage ou d'option. id : le sien.
     function reglageChange(id) {
-      if (fiche.relance(id)) relancer();
-      else oublierEchelles();
+      barreUtilisee = false;
+      if (fiche.relance(id)) {
+        reprendreDerniers(id);
+        relancer(ATTENTE_CALCUL);
+      } else if (fiche.calcule(id)) refaireSuite(id);
+      else enregistrement.partout(id, id in moteur.p ? moteur.p[id] : moteur.o[id]);
       montrerConsequences();
+    }
+    // L'instant montré a d'autres réglages : les commandes les suivent.
+    function relireReglages() {
+      reglages.forEach(function (r) { r.relire(); });
+      cases.forEach(function (c) { if (c.id in moteur.o) c.element.checked = moteur.o[c.id]; });
+      oublierEchelles();
+      montrerConsequences();
+      recadrerBientot();
+    }
+    // Les changements faits en route : [{t, texte}], « ΔM : 0,00 → 1,00 kg ».
+    var changementsLus = '', listeChangements = [];
+    function changements() {
+      var e = enregistrement, cle = [e.version, e.morceaux.length].join();
+      if (cle === changementsLus) return listeChangements;
+      changementsLus = cle;
+      listeChangements = e.changements().map(function (c) {
+        var textes = reglages.map(function (r) { return r.changement(c.avant.p, c.apres.p); });
+        fiche.options.forEach(function (x) {
+          if (c.avant.o[x.id] !== c.apres.o[x.id]) textes.push(x.nom + ' : ' + (c.apres.o[x.id] ? 'coché' : 'décoché'));
+        });
+        return { t: c.n * PAS, texte: textes.filter(Boolean).join(' ; ') };
+      });
+      return listeChangements;
+    }
+    // Le changement marqué le plus près de l'instant t, à PROCHE pixels au plus, ou null. largeur : px de toute la fenêtre.
+    function changementPres(t, largeur) {
+      var pres = null, ecart = PROCHE * duree / largeur;
+      changements().forEach(function (c) {
+        if (c.t < debut || c.t > debut + duree || Math.abs(c.t - t) > ecart) return;
+        pres = c;
+        ecart = Math.abs(c.t - t);
+      });
+      return pres;
     }
     // Ce que la page dit des réglages actuels.
     function montrerConsequences() {
@@ -232,7 +406,7 @@
     var boutonDepart = bouton('discret', 'Valeurs de départ');
     panneauReglages.firstChild.appendChild(boutonDepart);
 
-    // Curseur tenu par la souris, le doigt ou une touche : pas de recadrage avant qu'il soit relâché.
+    // Curseur, barre de temps ou courbe tenus par la souris, le doigt ou une touche : pas de recadrage avant le relâchement.
     var tenu = null, regleDepuis = false;
     function lacherCurseur() {
       tenu = null;
@@ -288,10 +462,17 @@
       moins.setAttribute('aria-label', 'Diminuer ' + par.symbole);
       plus.setAttribute('aria-label', 'Augmenter ' + par.symbole);
 
+      var montree;                               // valeur écrite
+      var ecrite = '';                           // dernier texte mis dans le champ par la page
+      function relire() { if (moteur.p[par.id] !== montree) montrer(); }
+      // L'élève est en train de taper : son texte n'est pas encore une valeur, la page n'y touche pas.
+      function enSaisie() { return document.activeElement === champ && champ.value !== ecrite; }
       function montrer() {
-        var v = moteur.p[par.id], texte = nombre(v) + unite(par.unite);
-        montrerValeur();
-        retirerRefus();
+        var v = montree = moteur.p[par.id], texte = nombre(v) + unite(par.unite);
+        if (!enSaisie()) {
+          montrerValeur();
+          retirerRefus();
+        }
         curseur.value = cranAffiche();
         curseur.setAttribute('aria-valuetext', texte);
         curseur.style.setProperty('--part', (crans ? 100 * cranAffiche() / crans : 0) + '%');
@@ -308,8 +489,10 @@
       // --- Valeur tapée ---
       function ajuster() { champ.style.width = Math.min(16, Math.max(4, champ.value.length) + 1.5) + 'ch'; }
       function montrerValeur() {
-        champ.value = nombre(moteur.p[par.id]);
+        var choisie = document.activeElement === champ && champ.value !== '' && champ.selectionStart === 0 && champ.selectionEnd === champ.value.length;
+        champ.value = ecrite = nombre(moteur.p[par.id]);
         ajuster();
+        if (choisie) champ.select();               // toujours prête à être remplacée
       }
       function retirerRefus() {
         if (refus) refus.remove();
@@ -357,7 +540,10 @@
         regler(valeur(sens > 0 ? Math.floor(c + 1e-6) + 1 : Math.ceil(c - 1e-6) - 1));
       }
 
-      ecouter(curseur, 'pointerdown', function () { tenu = 'pointeur'; });
+      ecouter(curseur, 'pointerdown', function () {
+        tenu = 'pointeur';
+        regle = null;                            // un nouveau geste, même tout de suite après un autre
+      });
       ecouter(curseur, 'keydown', function () { tenu = 'touche'; });
       ecouter(curseur, 'input', function () {
         var cran = Number(curseur.value), ecart = cran - cranAffiche(), exact = cranExact();
@@ -372,6 +558,7 @@
       ['keyup', 'blur'].forEach(function (type) { ecouter(curseur, type, lacherCurseur); });
       [[moins, -1], [plus, 1]].forEach(function (paire) {
         surAppui(paire[0], function () {
+          if (enSaisie()) valider();             // le cran part de la valeur tapée
           unCran(paire[1]);
           var base = cranAffiche();
           return function (part) {               // part de la plage parcourue depuis le début de l'appui
@@ -394,7 +581,18 @@
         var pareil = !Number.isFinite(u) || Math.abs(u - v) <= 5e-4 * Math.abs(v);
         ecrire(note, pareil ? '' : 'Le calcul utilise ' + par.symbole + ' = ' + nombre(u) + unite(par.unite) + '.');
       }
-      return { bloc: bloc, montrer: montrer, montrerUtilisee: montrerUtilisee };
+      return {
+        bloc: bloc, relire: relire, montrerUtilisee: montrerUtilisee,
+        // Valeur imposée : un texte en train d'être tapé est abandonné.
+        imposer: function () {
+          montrerValeur();
+          montrer();
+        },
+        changement: function (avant, apres) {
+          return avant[par.id] === apres[par.id] ? '' :
+            par.symbole + ' : ' + nombre(avant[par.id]) + ' → ' + nombre(apres[par.id]) + unite(par.unite);
+        }
+      };
     }
 
     // Bouton qui agit à l'appui puis en continu tant qu'il est maintenu, à la souris, au doigt ou au
@@ -485,7 +683,10 @@
     if (vecteurs.length || optionVecteurs) {
       creerCase('vecteurs', optionVecteurs ? optionVecteurs.nom : 'Vecteurs',
         optionVecteurs ? optionVecteurs.defaut : true, function (cochee) {
-          if (optionVecteurs) moteur.o.vecteurs = cochee;
+          if (optionVecteurs) {
+            moteur.o.vecteurs = cochee;
+            reglageChange('vecteurs');
+          }
           montrerVecteurs(cochee);
         });
     }
@@ -508,13 +709,14 @@
       var depart = Labo.valeursParDefaut(fiche);
       Object.assign(moteur.p, depart.p);
       Object.assign(moteur.o, depart.o);
-      reglages.forEach(function (r) { r.montrer(); });
+      reglages.forEach(function (r) { r.imposer(); });
       cases.forEach(function (c) {
         c.element.checked = c.defaut;
         if (c.id === 'vecteurs') montrerVecteurs(c.defaut);
       });
       montrerConsequences();
-      recommencer();
+      mettreEnPause(false);
+      relancer();
       recadrerBientot();
     });
 
@@ -555,22 +757,116 @@
     var boutonRecommencer = bouton('', 'Recommencer');
     var horloge = el('p', 'horloge'), instant = el('span', 'instant'), vitesse = el('span', 'vitesse');
     horloge.append(instant, vitesse);
-    barreTemps.append(boutonPause, boutonRalenti, boutonRecommencer, horloge);
-    centre.append(barreVues, tableau, barreTemps);
+    barreTemps.append(boutonPause, boutonRalenti, boutonRecommencer);
+    if (options.telephone) barreTemps.append(vitesse);     // à côté de l'horloge, la barre de temps n'aurait plus la place
+
+    // --- Barre de temps ---
+    var defilement = el('div', 'defilement'), rail = el('div', 'rail'), instants = el('input', 'instants'), marques = el('div', 'marques');
+    instants.type = 'range';
+    instants.step = 1;                           // une étape de calcul
+    instants.setAttribute('aria-label', 'Instant montré');
+    marques.setAttribute('aria-hidden', 'true');
+    // Ce que dit une marque, au-dessus d'elle.
+    var bulleTemps = el('div', 'lecture bulle-temps vide'), survolBarre = null, barreUtilisee = false;
+    bulleTemps.setAttribute('aria-hidden', 'true');        // dit aussi par la barre elle-même
+    rail.append(instants, marques, bulleTemps);
+    ecouter(instants, 'pointermove', function (e) {
+      if (e.pointerType === 'touch') return;
+      survolBarre = e.clientX;
+      montrerBulleTemps();
+    });
+    ecouter(instants, 'pointerleave', function () {
+      survolBarre = null;
+      montrerBulleTemps();
+    });
+    // Près du pointeur, ou près de l'instant où la barre a été amenée, au doigt ou au clavier.
+    function montrerBulleTemps() {
+      var c = null;
+      if (changements().length && (survolBarre !== null || barreUtilisee)) {
+        var r = marques.getBoundingClientRect();
+        c = changementPres(survolBarre === null ? moteur.t : debut + (survolBarre - r.left) / r.width * duree, r.width);
+      }
+      bulleTemps.classList.toggle('vide', !c);
+      ecrire(bulleTemps, c ? c.texte : '');
+      if (!c) return;
+      var l = bulleTemps.offsetWidth, x = marques.offsetLeft + (c.t - debut) / duree * marques.offsetWidth;
+      bulleTemps.style.left = Math.max(0, Math.min(x - l / 2, rail.offsetWidth - l)) + 'px';
+    }
+    defilement.append(rail, horloge);
+    centre.append(barreVues, tableau, defilement, barreTemps);
+    ecouter(instants, 'input', function () { allerParLaBarre(Number(instants.value) * PAS); });
+    function allerParLaBarre(t) {
+      mettreEnPause(true);
+      barreUtilisee = true;
+      allerA(t);
+    }
+    ecouter(instants, 'pointerdown', function () { tenu = 'temps'; });
+    ecouter(instants, 'change', recentrer);
+    // Le navigateur avancerait d'une étape de calcul, invisible.
+    ecouter(instants, 'keydown', function (e) {
+      var pas = { ArrowLeft: -0.01, ArrowDown: -0.01, ArrowRight: 0.01, ArrowUp: 0.01, PageDown: -0.1, PageUp: 0.1 }[e.key];
+      if (e.altKey || e.ctrlKey || e.metaKey || !(pas || e.key === 'Home' || e.key === 'End')) return;
+      e.preventDefault();
+      allerParLaBarre(e.key === 'Home' ? debut : e.key === 'End' ? debut + duree : tete + pas * duree);
+      recentrer();
+    });
+
+    function ecrireInstant(t) { return Labo.formater(t * temps.facteur, temps.decimales, temps.facteur) + unite(temps.nom); }
+    function ecrireHorloge() {
+      ecrire(instant, 't = ' + ecrireInstant(moteur.t));
+      var c = pause && changements().length ? changementPres(moteur.t, marques.offsetWidth) : null;
+      instants.setAttribute('aria-valuetext', ecrireInstant(moteur.t) + (c ? ', ' + c.texte : ''));
+    }
+    var marquesMontrees = '';
+    function montrerInstant() {
+      var de = Math.round(debut / PAS), a = Math.round((debut + duree) / PAS), calcule = Math.min(a, enregistrement.fin);
+      function part(n) { return (100 * Math.min(1, Math.max(0, (n - de) / (a - de)))).toFixed(2) + '%'; }
+      instants.min = de;
+      instants.max = a;
+      instants.value = moteur.etape();
+      instants.style.setProperty('--part', part(moteur.etape()));
+      instants.style.setProperty('--calcule', part(enregistrement.arret === null ? calcule : a));
+      montrerBulleTemps();
+      // Chocs, arrivées : un trait chacun, sauf s'ils se touchent. Réglages changés en route : une pointe sous la barre.
+      var liste = enregistrement.evenements, cle = [enregistrement.version, enregistrement.morceaux.length, liste.length, de, a].join();
+      if (cle === marquesMontrees) return;
+      marquesMontrees = cle;
+      var derniere = -Infinity;
+      marques.replaceChildren.apply(marques, liste.filter(function (e) {
+        var p = (e.t / PAS - de) / (a - de);
+        if (p < 0 || p > 1.001 || p - derniere < 0.02) return false;
+        derniere = p;
+        return true;
+      }).map(function (e) {
+        var m = el('span');
+        m.title = e.nom;
+        m.style.left = part(e.t / PAS);
+        return m;
+      }).concat(changements().filter(function (c) { return c.t >= debut && c.t <= debut + duree; }).map(function (c) {
+        var m = el('span', 'changement');
+        m.style.left = part(c.t / PAS);
+        return m;
+      })));
+    }
 
     function mettreEnPause(oui) {
       pause = oui;
-      ecrire(boutonPause, oui ? 'Reprendre' : 'Pause');
+      if (!oui) barreUtilisee = false;
+      ecrire(boutonPause, oui ? 'Lecture' : 'Pause');
     }
     function recommencer() {
       mettreEnPause(false);
+      reprendreDerniers();
       relancer();
     }
     function montrerVitesse() {
       ecrire(vitesse, texteVitesse(secondesReelles * (ralenti ? RALENTI : 1)));
     }
     montrerVitesse();
-    ecouter(boutonPause, 'click', function () { mettreEnPause(!pause); });
+    ecouter(boutonPause, 'click', function () {
+      mettreEnPause(!pause);
+      montrerBulleTemps();
+    });
     ecouter(boutonRalenti, 'click', function () {
       ralenti = !ralenti;
       boutonRalenti.setAttribute('aria-pressed', ralenti);
@@ -606,61 +902,305 @@
       }
       panneauMesures.appendChild(ligne);
       return { fiche: m, nombre: nombre, equilibre: equilibre,
-        echelle: 0, recentes: [] };              // recentes : [t, plus grande valeur absolue]
+        echelle: 0 };
     });
 
     // L'échelle d'une mesure choisit son écriture, avec ou sans puissance de 10 : c'est la plus
-    // grande valeur de la fenêtre des courbes. Elle monte tout de suite. Après un changement, elle ne
+    // grande valeur des dernières secondes, avec ces réglages. Elle monte tout de suite. Après un changement, elle ne
     // redescend qu'un peu plus tard, pour que l'écriture ne clignote pas si la valeur passe par zéro.
     var depuisChangement = 0;
     function oublierEchelles() {
-      mesures.forEach(function (m) { m.recentes = []; });
       depuisChangement = 0;
       ecrireMesures = true;
     }
-    function noterMesures(valeurs) {
-      mesures.forEach(function (m) {
-        var v = Math.abs(valeurs[m.fiche.id]), derniere = m.recentes[m.recentes.length - 1];
-        if (!Number.isFinite(v)) return;
-        // Regroupées par RYTHME_MESURES, comme elles sont écrites.
-        if (derniere && moteur.t - derniere[0] < RYTHME_MESURES) derniere[1] = Math.max(derniere[1], v);
-        else m.recentes.push([moteur.t, v]);
-        while (m.recentes[0][0] < moteur.t - FENETRE) m.recentes.shift();
-      });
-    }
-    function mettreAEchelle(m, equilibre) {
-      var plusGrande = m.recentes.reduce(function (max, r) { return Math.max(max, r[1]); },
-        Number.isFinite(equilibre) ? Math.abs(equilibre) : 0);
+    function mettreAEchelle(m, j, valeur, equilibre) {
+      var plusGrande = Math.max(Number.isFinite(equilibre) ? Math.abs(equilibre) : 0, Number.isFinite(valeur) ? Math.abs(valeur) : 0);
+      var points = enregistrement.points, n = moteur.etape();
+      for (var i = enregistrement.rang(n); i >= 0 && points[i].morceau === morceau && points[i].n >= n - ECHELLE_MESURE / PAS; i--) {
+        var v = Math.abs(points[i].valeurs[j]);
+        if (v > plusGrande) plusGrande = v;
+      }
       if (plusGrande > m.echelle || depuisChangement >= ATTENTE_ECHELLE) m.echelle = plusGrande;
     }
 
+    var valeursEcrites = null;                   // celles des mesures écrites, dans l'ordre de la fiche
     function montrerMesures(valeurs) {
-      mesures.forEach(function (m) {
+      valeursEcrites = fiche.mesures.map(function (m) { return valeurs[m.id]; });
+      mesures.forEach(function (m, j) {
         var e = m.equilibre ? m.fiche.equilibre(moteur.p, moteur.o) : NaN;
-        mettreAEchelle(m, e);
+        mettreAEchelle(m, j, valeurs[m.fiche.id], e);
         ecrire(m.nombre, Labo.formater(valeurs[m.fiche.id], m.fiche.decimales, m.echelle));
-        if (m.equilibre) ecrire(m.equilibre, 'à l’équilibre : ' + Labo.formater(e, m.fiche.decimales, m.echelle) + unite(m.fiche.unite));
+        if (m.equilibre) ecrire(m.equilibre, texteEquilibre(j, e));
       });
-      ecrire(instant, 't = ' + Labo.formater(moteur.t * temps.facteur, temps.decimales, temps.facteur) + unite(temps.nom));
+      montrerReperes();
+      if (grande) grande.montrerValeurs();
+      ecrireHorloge();
     }
 
     // --- Courbes ---
+    function texteEquilibre(j, e) { return 'à l’équilibre : ' + ecrireMesure(j, e); }
+    // La légende des tirets : seulement si les réglages montrés ont un équilibre. Sa valeur, en grand.
+    function montrerReperes() {
+      (grande ? courbes.concat(grande) : courbes).forEach(function (c) {
+        if (!c.repere) return;
+        var e = fiche.mesures[c.rangs[0]].equilibre(moteur.p, moteur.o);
+        c.repere.hidden = !Number.isFinite(e);
+        if (c === grande) ecrire(c.repere, texteEquilibre(c.rangs[0], e));
+      });
+    }
+
+    // Chacune montre une mesure sur toute la fenêtre. « survol » : instant lu sous la souris ou le doigt, commun à toutes.
+    var survol = null, courbeLue = null;
+    function creerTrace(canvas, bulle, grande) {
+      var trace = new Labo.Courbe(canvas, { facteur: temps.facteur, uniteTemps: temps.nom, grande: grande });
+      trace.bulle = bulle;
+      Labo.suivreGestes(trace, fin.signal, {
+        lire: function (t) {
+          if (t === null && courbeLue !== trace) return;       // une autre courbe est lue
+          survol = t;
+          courbeLue = t === null ? null : trace;
+          dessinerCourbes();
+        },
+        aller: function (t) {
+          tenu = 'temps';
+          barreUtilisee = false;
+          mettreEnPause(true);
+          allerA(t);
+          dessinerCourbes();
+        },
+        lacher: function () {
+          tenu = null;
+          recentrer();
+        }
+      });
+      return trace;
+    }
+    function rangMesure(id) { return fiche.mesures.findIndex(function (m) { return m.id === id; }); }
+    function couleurMesure(j) { return couleurs.get(fiche.mesures[j].symbole) || Labo.COULEUR_COURBE; }
+    function ecrireMesure(j, v) {
+      return Labo.formater(v, fiche.mesures[j].decimales, mesures[j].echelle) + unite(fiche.mesures[j].unite);
+    }
+    var agrandir = null;                         // définie plus bas
     var courbes = fiche.courbes.map(function (id) {
-      var m = fiche.mesures.find(function (x) { return x.id === id; });
-      var bloc = el('figure', 'courbe'), titre = el('figcaption'), nom = nommer(el('span'), m);
+      var j = rangMesure(id), m = fiche.mesures[j];
+      var bloc = el('figure', 'courbe'), titre = el('figcaption'), nom = nommer(el('span', 'nom'), m);
       if (m.unite) nom.append(' (' + m.unite + ')');
       titre.appendChild(nom);
-      if (m.equilibre) titre.appendChild(el('span', 'repere', 'à l’équilibre'));
-      var cadre = el('div', 'trace'), canvas = el('canvas');
+      var repere = m.equilibre ? el('span', 'repere', 'à l’équilibre') : null;
+      if (repere) titre.appendChild(repere);
+      var loupe = bouton('loupe');
+      loupe.setAttribute('aria-label', 'Agrandir la courbe de ' + m.nom);
+      loupe.title = 'Agrandir';
+      loupe.appendChild(dessinAgrandir());
+      ecouter(loupe, 'click', function () { agrandir(j, loupe); });
+      titre.appendChild(loupe);
+      var cadre = el('div', 'trace'), canvas = el('canvas'), bulle = el('div', 'lecture');
       canvas.setAttribute('role', 'img');
       canvas.setAttribute('aria-label', 'Courbe de ' + m.nom + ' en fonction du temps');
-      cadre.appendChild(canvas);
+      cadre.append(canvas, bulle);
       bloc.append(titre, cadre);
-      return { bloc: bloc, mesure: m, trace: new Labo.Courbe(canvas, {
-        duree: FENETRE, decimales: m.decimales, couleur: couleurs.get(m.symbole),
-        facteur: temps.facteur, uniteTemps: temps.nom
-      }) };
+      return { bloc: bloc, rangs: [j], trace: creerTrace(canvas, bulle, false), vise: null, repere: repere };
     });
+    // Deux flèches en coin.
+    function dessinAgrandir() {
+      var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), trait = document.createElementNS(ns, 'path');
+      svg.setAttribute('viewBox', '0 0 16 16');
+      svg.setAttribute('aria-hidden', 'true');
+      trait.setAttribute('d', 'M9.5 2.5h4v4M13.5 2.5l-4.5 4.5M6.5 13.5h-4v-4M2.5 13.5l4.5-4.5');
+      svg.appendChild(trait);
+      return svg;
+    }
+
+    // Les équilibres d'une mesure, un par morceau de l'enregistrement : [{de, a, v}]. Ceux qui se suivent sans changer
+    // n'en font qu'un.
+    function equilibres(j) {
+      var m = fiche.mesures[j], liste = [];
+      if (!m.equilibre) return liste;
+      enregistrement.morceaux.forEach(function (x, i, tous) {
+        var v = m.equilibre(x.p, x.o), a = i + 1 < tous.length ? tous[i + 1].n * PAS : Infinity, avant = liste[liste.length - 1];
+        if (avant && Object.is(avant.v, v)) avant.a = a;
+        else liste.push({ de: x.n * PAS, a: a, v: v });
+      });
+      return liste.filter(function (e) { return Number.isFinite(e.v); });
+    }
+
+    // L'échelle couvre tout ce qui est enregistré jusqu'à la fin de la fenêtre. Tant que la suite n'est pas
+    // calculée, elle ne peut que grandir : elle ne se resserre pas pour se rouvrir aussitôt.
+    function viserEchelle(c, complet) {
+      var min = Infinity, max = -Infinity, n = Math.round((debut + duree) / PAS), premiere = fiche.mesures[c.rangs[0]];
+      c.rangs.forEach(function (j) {
+        var b = enregistrement.bornes(j, n);
+        min = Math.min(min, b.min);
+        max = Math.max(max, b.max);
+      });
+      // Refaits seulement si les morceaux ont changé : un long glissement en laisse des dizaines.
+      var cle = [enregistrement.version, enregistrement.morceaux.length, c.rangs[0]].join();
+      if (cle !== c.cleEquilibres) {
+        c.cleEquilibres = cle;
+        c.equilibres = equilibres(c.rangs[0]);
+      }
+      c.equilibres.forEach(function (e) {
+        if (e.de >= debut + duree || !c.trace.equilibreVisible(e, duree)) return;
+        min = Math.min(min, e.v);
+        max = Math.max(max, e.v);
+      });
+      if (!complet && c.vise) {
+        min = Math.min(min, c.vise.min);
+        max = Math.max(max, c.vise.max);
+      }
+      c.vise = Labo.echelleCourbe(min, max, premiere.decimales);
+    }
+    function dessinerCourbes(ecoule) {
+      var toutes = grande ? courbes.concat(grande) : courbes;
+      if (!toutes.length) return;
+      var complet = enregistrement.arret !== null || enregistrement.fin * PAS >= debut + duree;
+      toutes.forEach(function (c) { viserEchelle(c, complet); });
+      // Même marge pour les petites courbes : un même instant est à la même place dans toutes.
+      var marge = Math.max.apply(null, courbes.map(function (c) { return c.trace.marge(c.vise); }));
+      var n = moteur.etape(), valeurs = enregistrement.valeurs(n), lecture = null;
+      if (survol !== null) {
+        var lu = Math.max(enregistrement.premier, Math.min(Math.round(survol / PAS), enregistrement.fin));
+        lecture = { t: lu * PAS, valeurs: enregistrement.valeurs(lu) };
+      }
+      toutes.forEach(function (c) {
+        if (!c.trace.canvas.offsetParent) return;          // onglet fermé
+        c.trace.poser({
+          series: c.rangs.map(function (j, i) {
+            var couleur = couleurMesure(j);
+            return { points: enregistrement.points, j: j, couleur: i && couleur === couleurMesure(c.rangs[0]) ? DEUXIEME : couleur };
+          }),
+          version: enregistrement.version, fin: enregistrement.fin, debut: debut, duree: duree, tete: tete, valeurs: valeurs,
+          echelle: c.vise, marge: c === grande ? 0 : marge, equilibres: c.equilibres, evenements: enregistrement.evenements,
+          changements: changements(), fantome: enregistrement.fantome, lecture: lecture
+        });
+        c.trace.dessiner(calme ? undefined : ecoule);
+        montrerBulle(c, lecture);
+      });
+      resumerCourbes(toutes, complet);
+    }
+    function montrerBulle(c, lecture) {
+      var bulle = c.trace.bulle, montree = lecture && courbeLue === c.trace;
+      bulle.classList.toggle('vide', !montree);
+      if (!montree) {
+        ecrire(bulle, '');
+        return;
+      }
+      var pres = changementPres(lecture.t, c.trace.x(debut + duree) - c.trace.x(debut));
+      ecrire(bulle, ecrireInstant(lecture.t) + ' : ' + c.rangs.map(function (j) {
+        return (c.rangs.length > 1 ? fiche.mesures[j].symbole + ' = ' : '') + ecrireMesure(j, lecture.valeurs[j]);
+      }).join(' ; ') + (pres ? '\n' + pres.texte : ''));
+      var place = c.trace.placerBulle(lecture.t, bulle.offsetWidth, bulle.offsetHeight);
+      bulle.style.left = place.gauche + 'px';
+      bulle.style.top = place.haut + 'px';
+    }
+
+    // Pour un lecteur d'écran : la courbe en une phrase. Refaite quand elle est entière, ou un peu plus loin.
+    function resumerCourbes(toutes, complet) {
+      if (!complet) return;
+      var cle = [enregistrement.version, duree, Math.floor(2 * debut / duree)].join();
+      toutes.forEach(function (c) {
+        if (c.resume === cle + c.rangs.join()) return;
+        c.resume = cle + c.rangs.join();
+        var de = enregistrement.rang(Math.round(debut / PAS)), a = enregistrement.rang(Math.round((debut + duree) / PAS));
+        c.trace.canvas.setAttribute('aria-label', c.rangs.map(function (j) {
+          var points = enregistrement.points, min = null, max = null;
+          for (var i = de; i <= a; i++) {
+            var v = points[i].valeurs[j];
+            if (!Number.isFinite(v)) continue;
+            if (!min || v < min.valeurs[j]) min = points[i];
+            if (!max || v > max.valeurs[j]) max = points[i];
+          }
+          function dire(point) { return ecrireMesure(j, point.valeurs[j]) + ' à ' + ecrireInstant(point.n * PAS); }
+          if (min && ecrireMesure(j, min.valeurs[j]) === ecrireMesure(j, max.valeurs[j])) {
+            return 'Courbe de ' + fiche.mesures[j].nom + ' en fonction du temps : constante, ' + ecrireMesure(j, min.valeurs[j]) + '.';
+          }
+          return 'Courbe de ' + fiche.mesures[j].nom + ' en fonction du temps' + (min ? ' : de ' + dire(points[de]) + ', jusqu’à ' + dire(points[a]) +
+            '. Minimum ' + dire(min) + ', maximum ' + dire(max) + '.' : '.');
+        }).concat(changements().filter(function (x) { return x.t >= debut && x.t <= debut + duree; }).map(function (x) {
+          return 'À ' + ecrireInstant(x.t) + ', ' + x.texte + '.';
+        })).join(' '));
+      });
+    }
+
+    // --- Une courbe en grand, sous la scène ou à sa place, avec une deuxième grandeur de même unité si on veut ---
+    var grande = null;
+    function fermerGrande() {
+      if (!grande) return;
+      var g = grande;
+      grande = null;
+      if (courbeLue === g.trace) {
+        survol = courbeLue = null;
+        dessinerVite = true;
+      }
+      g.trace.detruire();
+      g.bloc.remove();
+      page.classList.remove('agrandie');
+      if (corpsOnglets) corpsOnglets.scrollTop = g.defilement;
+      if (g.origine.isConnected) g.origine.focus({ preventScroll: true });
+    }
+    agrandir = function (j, origine) {
+      fermerGrande();
+      var m = fiche.mesures[j], bloc = el('section', 'grande'), titre = el('div', 'entete');
+      bloc.setAttribute('aria-label', 'Courbe agrandie');
+      var fermer = bouton('', 'Fermer'), cles = el('div', 'cles'), cadre = el('div', 'trace'), canvas = el('canvas'), bulle = el('div', 'lecture');
+      canvas.setAttribute('role', 'img');
+      canvas.setAttribute('aria-label', 'Courbe de ' + m.nom + ' en fonction du temps');
+      cadre.append(canvas, bulle);
+      titre.append(cles);
+      var g = { bloc: bloc, rangs: [j], origine: origine, vise: null, defilement: 0, valeurs: [], repere: m.equilibre ? el('span', 'repere') : null };
+      function ecrireCles() {
+        g.valeurs = g.rangs.map(function (rang, i) {
+          var cle = nommer(el('p', 'cle'), fiche.mesures[rang]), valeur = el('strong');
+          var couleur = couleurMesure(rang), trait = el('span', 'trait');
+          trait.style.background = i && couleur === couleurMesure(j) ? DEUXIEME : couleur;
+          cle.prepend(trait);
+          cle.append(' ', valeur);
+          return { cle: cle, valeur: valeur };
+        });
+        cles.replaceChildren.apply(cles, g.valeurs.map(function (v) { return v.cle; }));
+        if (g.repere) cles.append(g.repere);
+        g.montrerValeurs();
+      }
+      // Toujours en même temps que les mesures : la même grandeur n'a jamais deux valeurs à l'écran.
+      g.montrerValeurs = function () {
+        if (!valeursEcrites) return;
+        g.valeurs.forEach(function (v, i) { ecrire(v.valeur, ecrireMesure(g.rangs[i], valeursEcrites[g.rangs[i]])); });
+      };
+      ecrireCles();
+      var autres = fiche.mesures.map(function (x, i) { return i; }).filter(function (i) { return i !== j && fiche.mesures[i].unite === m.unite; });
+      if (autres.length) {
+        var etiquette = el('label', 'comparer', 'Comparer avec '), choix = el('select');
+        choix.append(new Option('Aucune', ''));
+        autres.forEach(function (i) { choix.append(new Option(fiche.mesures[i].symbole + ' ' + fiche.mesures[i].nom, i)); });
+        ecouter(choix, 'change', function () {
+          g.rangs = choix.value === '' ? [j] : [j, Number(choix.value)];
+          g.vise = null;
+          ecrireCles();
+          dessinerCourbes();
+        });
+        etiquette.appendChild(choix);
+        titre.append(etiquette);
+      }
+      titre.append(fermer);
+      bloc.append(titre, cadre);
+      g.trace = creerTrace(canvas, bulle, true);
+      if (corpsOnglets) g.defilement = corpsOnglets.scrollTop;
+      page.classList.add('agrandie');
+      tableau.appendChild(bloc);
+      grande = g;
+      montrerReperes();
+      ecouter(fermer, 'click', fermerGrande);
+      fermer.focus({ preventScroll: true });
+      dessinerCourbes();
+    };
+    ecouter(page, 'keydown', function (e) {
+      if (e.key !== 'Escape' || !grande || e.isComposing || e.target.closest('input[type=text], textarea')) return;
+      e.preventDefault();
+      fermerGrande();
+    });
+    var corpsOnglets = null;                     // sur le téléphone : l'onglet des courbes, qui défile
+    var calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
     var cote = el('div', 'panneau cote'), panneauCourbes = null;
     cote.appendChild(panneauMesures);
     if (courbes.length) {
@@ -804,7 +1344,13 @@
 
     flechesVisibles = !optionVecteurs || optionVecteurs.defaut;
     ouvrirScene();
-    var tailleScene = new ResizeObserver(function () { dansScene(function (s) { s.redimensionner(); }); });
+    var tailleScene = new ResizeObserver(function () { 
+      dansScene(function (s) {
+        var regard = s.regard && s.regard();
+        s.redimensionner();
+        if (regard && regard.libre) s.reprendre(regard);   // le regard choisi à la main est gardé
+      });
+    });
     tailleScene.observe(cadreScene);
 
     // Téléphone : un onglet par sujet. .annonces : ce que la page dit de l'animation (modèle, version).
@@ -826,6 +1372,7 @@
           volet.appendChild(v[1]);
           barre.appendChild(b);
           corps.appendChild(volet);
+          if (v[1] === panneauCourbes) corpsOnglets = volet;
           ecouter(b, 'click', function () { montrer(i); });
           return { bouton: b, volet: volet };
         });
@@ -875,15 +1422,21 @@
       }
 
       var avant = moteur.t;
-      if (!pause) moteur.avancer(ecoule * (ralenti ? RALENTI : 1));
+      if (!pause) avancer(ecoule * (ralenti ? RALENTI : 1));
+      calculerSuite(ecoule);
+      if (voulu !== null) allerA(voulu * PAS);
+      enregistrement.oublier(moteur.etape());
       montrerArret();
+      montrerInstant();
       var valeurs = moteur.mesures();
       depuisChangement += ecoule;
-      noterMesures(valeurs);
-      courbes.forEach(function (c) {
-        if (moteur.t > avant || !c.trace.points.length) c.trace.ajouter(moteur.t, valeurs[c.mesure.id]);
+      depuisReglage += ecoule;
+      dansScene(function (s) {
+        // Après un saut, les traces sont redessinées jusqu'à l'instant montré.
+        if (saut && s.retracer) saut = !s.retracer(enregistrement.chemin(moteur.etape()), moteur.t);
+        else if (saut) saut = false;
+        s.rendre(moteur.y, moteur.p, moteur.o, pause ? 0 : Math.max(0, moteur.t - avant), moteur.t);
       });
-      dansScene(function (s) { s.rendre(moteur.y, moteur.p, moteur.o, moteur.t - avant, moteur.t); });
 
       depuisMesures += ecoule;
       if (ecrireMesures || depuisMesures >= RYTHME_MESURES) {
@@ -892,12 +1445,10 @@
         montrerMesures(valeurs);
       }
       depuisCourbes += ecoule;
-      if (depuisCourbes >= RYTHME_COURBES) {
+      if (dessinerVite || depuisCourbes >= RYTHME_COURBES) {
+        dessinerCourbes(depuisCourbes);
+        dessinerVite = false;
         depuisCourbes = 0;
-        courbes.forEach(function (c) {
-          if (c.mesure.equilibre) c.trace.placerEquilibre(c.mesure.equilibre(moteur.p, moteur.o));
-          c.trace.dessiner();
-        });
       }
 
       if (cadrage !== null && !maintien && !tenu) {
@@ -905,6 +1456,7 @@
         if (cadrage <= 0) {
           cadrage = null;
           dansScene(function (s) { s.recadrer(moteur.p, moteur.o); });
+          saut = true;                           // l'échelle a pu changer : les traces aussi
         }
       }
       if (!verifie) {
@@ -912,6 +1464,8 @@
         lancerVerifications();
       }
     }
+    montrerInstant();                            // la barre a ses vraies bornes avant la première image
+    ecrireHorloge();
     demande = requestAnimationFrame(image);
 
     var detruite = false;
@@ -925,6 +1479,7 @@
         fin.abort();
         tailleScene.disconnect();
         courbes.forEach(function (c) { c.trace.detruire(); });
+        if (grande) grande.trace.detruire();
         if (scene) scene.detruire();
         page.remove();
       }
