@@ -250,32 +250,32 @@
 
   var MATIERES = {
     acier: function (a, c) {
-      return standard({ color: teinte(c || '#cdd3da'), metalness: 0.9, roughness: 0.42,
+      return standard({ color: a.teinte(c || '#cdd3da'), metalness: 0.9, roughness: 0.42,
         roughnessMap: a.texture('brosse') });
     },
     chrome: function (a, c) {
-      return standard({ color: teinte(c || '#e4e8ee').lerp(new THREE.Color(1, 1, 1), 0.55),
+      return standard({ color: a.teinte(c || '#e4e8ee').lerp(new THREE.Color(1, 1, 1), 0.55),
         metalness: 1, roughness: 0.17 });
     },
     laiton: function (a, c) {
-      return standard({ color: teinte(c || '#d4af37'), metalness: 0.95, roughness: 0.24 });
+      return standard({ color: a.teinte(c || '#d4af37'), metalness: 0.95, roughness: 0.24 });
     },
     bois: function (a, c) {
-      return standard({ color: teinte(c || '#dcb886'), map: a.texture('bois'), roughness: 0.62 });
+      return standard({ color: a.teinte(c || '#dcb886'), map: a.texture('bois'), roughness: 0.62 });
     },
     laque: function (a, c) {
-      return new THREE.MeshPhysicalMaterial({ color: teinte(c || '#7d8a99'), roughness: 0.48,
+      return new THREE.MeshPhysicalMaterial({ color: a.teinte(c || '#7d8a99'), roughness: 0.48,
         clearcoat: 0.55, clearcoatRoughness: 0.16 });
     },
     sable: function (a) { return standard({ map: a.texture('sable'), roughness: 0.95 }); },
-    fil: function () { return standard({ color: teinte('#3f4650'), roughness: 0.75 }); },
-    caoutchouc: function () { return standard({ color: teinte('#3a424d'), roughness: 0.85 }); },
+    fil: function (a) { return standard({ color: a.ton('fil'), roughness: 0.75 }); },
+    caoutchouc: function (a) { return standard({ color: a.ton('caoutchouc'), roughness: 0.85 }); },
     entonnoir: function (a) {
       var m = MATIERES.acier(a);
       m.side = THREE.DoubleSide;
       return m;
     },
-    repere: function () { return standard({ color: teinte('#2b323b'), roughness: 0.6 }); },
+    repere: function (a) { return standard({ color: a.ton('marque'), roughness: 0.6 }); },
     verre: function (a, c) {
       return new THREE.MeshPhysicalMaterial({ color: teinte(c), transparent: true, opacity: 0.3,
         roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.04, depthWrite: false });
@@ -289,19 +289,25 @@
       return new THREE.LineBasicMaterial({ color: teinte(c).multiply(new THREE.Color(0.45, 0.68, 0.62)),
         transparent: true, opacity: 0.8 });
     },
-    ombre: function () { return new THREE.ShadowMaterial({ opacity: 0.24 }); },
-    // Sol de studio : halo clair qui se fond dans le décor, et ombres. En une seule passe, car il
-    // couvre presque toute l'image.
-    sol: function () {
-      var m = new THREE.ShadowMaterial({ opacity: 0.24, depthWrite: false });
+    ombre: function (a) { return new THREE.ShadowMaterial({ opacity: a.palette.ombre }); },
+    // Sol de studio : tache de lumière qui se fond dans le décor, et ombres. En une seule passe, car il couvre
+    // presque toute l'image. Vu de profil, le sol serait une bande à bord net : il s'efface.
+    sol: function (a) {
+      var m = new THREE.ShadowMaterial({ opacity: a.palette.ombre, depthWrite: false });
+      m.userData.reglages = { halo: { value: a.palette.halo }, etendue: { value: a.palette.etendue } };
       m.onBeforeCompile = function (s) {
-        s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec2 vSol;\nvoid main() {\nvSol = position.xz;');
-        s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec2 vSol;\nvoid main() {')
-          .replace(/gl_FragColor = [^;]+;/, 'float ombre = opacity * (1.0 - getShadowMask());' +
-            'float halo = cos(min(1.0, length(vSol) / RAYON_SOL) * 1.5708); halo *= 0.65 * halo;' +
-            'float a = ombre + halo * (1.0 - ombre);' +
+        Object.assign(s.uniforms, m.userData.reglages);
+        s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec2 vSol; varying vec3 vRegard;\nvoid main() {\nvSol = position.xz;' +
+          'vRegard = cameraPosition - (modelMatrix * vec4(position, 1.0)).xyz;');
+        s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec2 vSol; varying vec3 vRegard;\n' +
+          'uniform float halo; uniform float etendue;\nvoid main() {')
+          .replace(/gl_FragColor = [^;]+;/, 'float profil = smoothstep(0.02, 0.3, abs(normalize(vRegard).y));' +
+            'float bord = cos(min(1.0, length(vSol) / (RAYON_SOL * etendue)) * 1.5708); bord *= bord;' +
+            'float ombre = opacity * (1.0 - getShadowMask()) * profil * min(1.0, 2.0 * bord);' +
+            'float eclat = halo * bord * profil;' +
+            'float a = ombre + eclat * (1.0 - ombre);' +
             // Puissance 2,2 : Three.js encode ensuite la couleur pour l'écran.
-            'gl_FragColor = vec4(vec3(pow(halo * (1.0 - ombre) / max(a, 1e-4), 2.2)), a);')
+            'gl_FragColor = vec4(vec3(pow(eclat * (1.0 - ombre) / max(a, 1e-4), 2.2)), a);')
           .replace('RAYON_SOL', RAYON_SOL.toFixed(1));
       };
       m.toneMapped = false;
@@ -324,18 +330,52 @@
     return 'laque';
   }
 
-  // Garde une seule copie de chaque matière, texture et géométrie simple.
-  Labo.creerAtelier = function () {
+  // Ce qui dépend du fond. « image » : les cartes de l'accueil, les mêmes dans les deux thèmes.
+  // halo : force de la tache de lumière au sol ; etendue : part du sol qu'elle couvre.
+  var PALETTES = {
+    clair: { fil: '#3f4650', caoutchouc: '#3a424d', marque: '#2b323b', pointille: '#6b7682', ombre: 0.24, halo: 0.65, etendue: 1, lueur: 0.25 },
+    sombre: { fil: '#a9b2bd', caoutchouc: '#6d7683', marque: '#4a525d', pointille: '#98a2ad', ombre: 0.55, halo: 0.17, etendue: 0.8, lueur: 0.45 },
+    image: { fil: '#77808b', caoutchouc: '#59626e', marque: '#3b434d', pointille: '#7d8792', ombre: 0.3, halo: 0.2, etendue: 0.8, lueur: 0.3 }
+  };
+  // Reprend les couleurs et les réglages d'une matière neuve, sans changer d'objet.
+  function recopier(m, neuve) {
+    ['color', 'emissive'].forEach(function (c) { if (m[c]) m[c].copy(neuve[c]); });
+    ['opacity', 'emissiveIntensity'].forEach(function (c) { if (c in m) m[c] = neuve[c]; });
+    if (m.uniforms && m.uniforms.couleur) m.uniforms.couleur.value.copy(neuve.uniforms.couleur.value);
+    var reglages = m.userData.reglages;
+    if (reglages) Object.keys(reglages).forEach(function (r) { reglages[r].value = neuve.userData.reglages[r].value; });
+    neuve.dispose();
+  }
+
+  // Garde une seule copie de chaque matière, texture et géométrie simple. theme : 'clair', 'sombre' ou 'image'.
+  Labo.creerAtelier = function (theme) {
     preparer();
-    var textures = {}, matieres = {}, geometries = {};
+    var textures = {}, matieres = {}, recettes = {}, geometries = {};
     var atelier = {
+      theme: theme || 'clair',
+      palette: PALETTES[theme || 'clair'],
+      ton: function (nom) { return teinte(atelier.palette[nom]); },
+      teinte: function (couleur) { return teinte(Labo.couleurObjet(couleur, atelier.theme)); },
+      trace: function (couleur) { return Labo.couleurTrace(couleur, atelier.theme); },
+      peindre: function (theme) {
+        if (theme === atelier.theme) return;
+        atelier.theme = theme;
+        atelier.palette = PALETTES[theme];
+        Object.keys(matieres).forEach(function (cle) { recopier(matieres[cle], recettes[cle]()); });
+      },
       texture: function (nom) { return textures[nom] || (textures[nom] = TEXTURES[nom]()); },
       matiere: function (nom, couleur) {
         var cle = nom + (couleur || '');
-        return matieres[cle] || (matieres[cle] = MATIERES[nom](atelier, couleur));
+        return atelier.garder(cle, function () { return MATIERES[nom](atelier, couleur); });
       },
-      // Matière ajoutée par un autre fichier, libérée avec les autres.
-      garder: function (cle, fabriquer) { return matieres[cle] || (matieres[cle] = fabriquer()); },
+      // fabriquer() est rappelée à chaque changement de thème.
+      garder: function (cle, fabriquer) {
+        if (!matieres[cle]) {
+          recettes[cle] = fabriquer;
+          matieres[cle] = fabriquer();
+        }
+        return matieres[cle];
+      },
       peinte: function (couleur, defaut, metal) {
         return couleur ? atelier.matiere(genre(couleur, metal || 'acier'), couleur) : atelier.matiere(defaut);
       },
@@ -651,7 +691,7 @@
     var TIRET = 0.075, VIDE = 0.05, MAX = 80;
     var groupe = new THREE.Group(), matrice = new THREE.Matrix4(), derniere = 0;
     var tirets = new THREE.InstancedMesh(atelier.tube(), atelier.garder('pointille', function () {
-      return new THREE.MeshBasicMaterial({ color: teinte('#6b7682'), toneMapped: false });
+      return new THREE.MeshBasicMaterial({ color: atelier.ton('pointille'), toneMapped: false });
     }), MAX);
     tirets.frustumCulled = false;
     groupe.add(tirets);
@@ -902,7 +942,7 @@
     var ruban = new THREE.Mesh(geometrie, atelier.garder('ruban' + couleur, function () {
       return new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, side: THREE.DoubleSide,
-        uniforms: { couleur: { value: new THREE.Color(couleur) }, largeur: { value: LARGEUR } },
+        uniforms: { couleur: { value: new THREE.Color(atelier.trace(couleur)) }, largeur: { value: LARGEUR } },
         vertexShader: 'attribute vec3 tangente; attribute float cote; attribute float age;' +
           'uniform float largeur; varying float vAge;' +
           'void main() { vAge = age; vec4 p = modelViewMatrix * vec4(position, 1.0);' +
@@ -1056,11 +1096,11 @@
     preparer();
     var groupe = new THREE.Group(), POINTE = 0.15;
     var pleine = atelier.garder('fleche' + couleur, function () {
-      return new THREE.MeshStandardMaterial({ color: teinte(couleur), roughness: 0.55,
-        emissive: teinte(couleur), emissiveIntensity: 0.25 });
+      return new THREE.MeshStandardMaterial({ color: teinte(atelier.trace(couleur)), roughness: 0.55,
+        emissive: teinte(atelier.trace(couleur)), emissiveIntensity: atelier.palette.lueur });
     });
     var voilee = atelier.garder('voile' + couleur, function () {
-      return new THREE.MeshBasicMaterial({ color: teinte(couleur), transparent: true, opacity: 0.7,
+      return new THREE.MeshBasicMaterial({ color: teinte(atelier.trace(couleur)), transparent: true, opacity: 0.7,
         depthFunc: THREE.GreaterDepth, depthWrite: false, toneMapped: false });
     });
     var tige = atelier.geometrie('hampe', function () {

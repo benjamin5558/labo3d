@@ -25,7 +25,7 @@
   ],
   "etat": [
     {"id":"s","depart":"0","derivee":"v"},
-    {"id":"v","depart":"0","derivee":"si((sin(angle*pi/180)>0)*max((si((angle>36.999)*(angle<37.001),0.6,sin(angle*pi/180))>mus*frot*si((angle>36.999)*(angle<37.001),0.8,cos(angle*pi/180))+0.000000001),pousse*(si((angle>36.999)*(angle<37.001),0.6,sin(angle*pi/180))>min(muk,mus)*frot*si((angle>36.999)*(angle<37.001),0.8,cos(angle*pi/180))+0.000000001)),g*(si((angle>36.999)*(angle<37.001),0.6,sin(angle*pi/180))-min(muk,mus)*frot*si((angle>36.999)*(angle<37.001),0.8,cos(angle*pi/180))),0)"}
+    {"id":"v","depart":"0","derivee":"acc"}
   ],
   "intermediaires": [
     {"id":"sa","expr":"si((angle>36.999)*(angle<37.001),0.6,sin(angle*pi/180))"},
@@ -33,7 +33,7 @@
     {"id":"alpha","expr":"atan2(sa,ca)"},
     {"id":"ms","expr":"mus*frot"},
     {"id":"mk","expr":"min(muk,mus)*frot"},
-    {"id":"glisse","expr":"max((sa>ms*ca+0.000000001),pousse*(sa>mk*ca+0.000000001))"},
+    {"id":"glisse","expr":"max(v>0,max((sa>ms*ca+0.000000001),pousse*(sa>mk*ca+0.000000001)))"},
     {"id":"N","expr":"m*g*ca"},
     {"id":"Px","expr":"m*g*sa"},
     {"id":"f","expr":"si(glisse,mk*N,Px)"},
@@ -43,6 +43,9 @@
     {"id":"yc","expr":"u*sa"},
     {"id":"xg","expr":"xc-ha/2*sa"},
     {"id":"yg","expr":"yc+ha/2*ca"}
+  ],
+  "evenements": [
+    {"nom":"la boîte s’immobilise","si":"v<0","effets":{"v":"0"}}
   ],
   "arrets": [
     {"si":"s>=L","message":"La boîte est arrivée en bas du plan."}

@@ -82,8 +82,7 @@
 
   // --- Courbe ---
 
-  var ACCENT = '#1d5c9e', ENCRE = '#55616e', GRILLE = '#ccd4dc', ZERO = '#98a2ad', TRAIT_EVENEMENT = '#7c8792';
-  var POLICE = 'px "Segoe UI", system-ui, sans-serif';
+  function jeton(nom) { return Labo.theme.jeton(nom); }       // couleur de style.css, celle du thème présent
   var DROITE = 8, HAUT = 8;            // px autour du tracé
   var PALE = 0.38;                     // la suite, pas encore parcourue
   var TRES_PALE = 0.15;                // l'ancienne suite, pendant qu'un réglage change
@@ -105,8 +104,6 @@
     var pas = rond(hauteur / 2.5);
     return { min: Math.floor(min / pas + 1e-6) * pas, max: Math.ceil(max / pas - 1e-6) * pas, pas: pas };
   };
-
-  Labo.COULEUR_COURBE = ACCENT;
 
   // Dessine une ou deux grandeurs d'un enregistrement (Labo.Enregistrement) : la courbe entière pâle, la partie
   // parcourue en couleur, un trait pointillé à l'instant présent.
@@ -152,7 +149,7 @@
     this.canvas.height = Math.round(this.hauteur * densite);
     this._dessine = '';
   };
-  proto._police = function () { return (this.options.grande ? 14 : 12) + POLICE; };
+  proto._police = function () { return (this.options.grande ? 14 : 12) + 'px ' + jeton('police'); };
 
   function graduations(e) {
     var liste = [], taille = Math.max(Math.abs(e.min), Math.abs(e.max));
@@ -218,11 +215,12 @@
     if (!this.largeur || !this.etat) return;
     this._rejoindre(dt);
     var s = this.etat, b = this.bornes, l = s.lecture;
-    var dessine = [s.version, s.fin, s.debut, s.duree, s.tete, s.marge, b.min, b.max, b.pas, l && l.t, s.evenements.length, !!s.fantome]
+    var dessine = [Labo.theme.actuel(), s.version, s.fin, s.debut, s.duree, s.tete, s.marge, b.min, b.max, b.pas, l && l.t, s.evenements.length, !!s.fantome]
       .concat(s.series.map(function (serie) { return serie.j + serie.couleur; })).join();
     if (dessine === this._dessine) return;
     this._dessine = dessine;
 
+    var ENCRE = jeton('gris'), GRILLE = jeton('grille'), FOND = jeton('carte');
     var c = this.canvas.getContext('2d'), densite = this.canvas.width / this.largeur, grande = this.options.grande, courbe = this;
     var largeur = this.largeur, hauteur = this.hauteur, droite = largeur - DROITE;
     c.setTransform(densite, 0, 0, densite, 0, 0);
@@ -256,7 +254,7 @@
     graduations(b).forEach(function (g) {
       if (Math.round(g.v / b.pas) % sauter) return;
       var h = Math.round(courbe.y(g.v)) + 0.5;
-      trait(gauche, h, droite, h, g.v === 0 ? ZERO : GRILLE, g.v === 0 ? null : [2, 4]);
+      trait(gauche, h, droite, h, g.v === 0 ? jeton('trait-fort') : GRILLE, g.v === 0 ? null : [2, 4]);
       c.fillText(g.texte, gauche - 6, h);
     });
     this._temps(c, gauche, droite, hauteur);
@@ -281,7 +279,7 @@
     });
 
     var places = this._placerEvenements(c, gauche, droite, rangees);
-    places.traits.forEach(function (x) { trait(x, haut - 4, x, bas, TRAIT_EVENEMENT, [1, 2]); });
+    places.traits.forEach(function (x) { trait(x, haut - 4, x, bas, jeton('trait-fort'), [1, 2]); });
 
     // --- Courbes ---
     var tete = this.x(s.tete);
@@ -316,8 +314,8 @@
         c.beginPath();
         c.arc(courbe.x(t), courbe.y(v), rayon, 0, 2 * Math.PI);
         c.lineWidth = 2;
-        c.fillStyle = plein ? serie.couleur : '#fff';
-        c.strokeStyle = plein ? '#fff' : serie.couleur;
+        c.fillStyle = plein ? serie.couleur : FOND;
+        c.strokeStyle = plein ? FOND : serie.couleur;
         c.stroke();
         c.fill();
       }
@@ -325,11 +323,11 @@
       if (l) point(l.t, l.valeurs[serie.j], 3.5, false);
     });
 
-    // --- Noms des événements, détourés de blanc ---
+    // --- Noms des événements, détourés de la couleur du fond ---
     c.textAlign = 'left';
     c.textBaseline = 'middle';
     c.lineWidth = 4;
-    c.strokeStyle = '#fff';
+    c.strokeStyle = FOND;
     c.fillStyle = ENCRE;
     places.noms.forEach(function (n) {
       var h = HAUT - 2 + (n.rangee + 0.5) * ligne;
@@ -376,7 +374,7 @@
     var pas = rond(s.duree * o.facteur / (this.largeur > 480 ? 8 : 4)), dernierRang = Math.floor(fin * o.facteur / pas + 1e-6);
     c.textBaseline = 'alphabetic';
     c.textAlign = 'center';
-    c.fillStyle = ENCRE;
+    c.fillStyle = jeton('gris');
     for (var n = Math.ceil(s.debut * o.facteur / pas - 1e-6); n <= dernierRang; n++) {
       var texte = Labo.formaterAuPas(n * pas, pas, fin * o.facteur) + (n === dernierRang ? '\u00a0' + o.uniteTemps : '');
       var demi = c.measureText(texte).width / 2, centre = this.x(n * pas / o.facteur);

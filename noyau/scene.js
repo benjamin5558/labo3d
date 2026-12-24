@@ -131,22 +131,10 @@
   var DISTANCES = [0, 20, 44, 74, 110, 160];
   var DEMI = Math.SQRT1_2;
   var DIRECTIONS = [[DEMI, -DEMI], [0, -1], [1, 0], [-DEMI, -DEMI], [-1, 0], [DEMI, DEMI], [0, 1], [-DEMI, DEMI]];
-  var TRAIT_MIN = 18;                  // px : plus loin, un trait relie l'étiquette à sa flèche
   var MARGE_LIGNE = 16;                // px gardés, si possible, autour des fils, tiges et supports
-  var ANGLES = [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4];
-
-  // Même teinte, assombrie jusqu'à être lisible sur fond clair (contraste 4,5).
-  function lisible(couleur) {
-    var c = new THREE.Color(couleur);
-    for (var i = 0; i < 40; i++) {
-      var l = c.clone().convertSRGBToLinear();
-      if (0.2126 * l.r + 0.7152 * l.g + 0.0722 * l.b < 0.17) break;
-      c.multiplyScalar(0.94);
-    }
-    return '#' + c.getHexString();
-  }
-
-  Labo.couleurLisible = lisible;
+  var PATIENCE = 2;                    // s : un nom d’objet caché moins longtemps ne change pas de place
+  var COLLE = 3;                       // px entre la pointe d’une flèche et son étiquette
+  var SANS_DIRECTION = 5;              // px : longueur à l’écran sous laquelle la direction d’une flèche ne veut rien dire
 
   function croise(a, b) { return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]; }
 
@@ -165,13 +153,6 @@
     return t0 <= t1;
   }
 
-  // Distance du point (x, y) au segment s.
-  function ecartSegment(s, x, y) {
-    var dx = s[2] - s[0], dy = s[3] - s[1], n = dx * dx + dy * dy;
-    var u = n > 0 ? Math.min(1, Math.max(0, ((x - s[0]) * dx + (y - s[1]) * dy) / n)) : 0;
-    return Math.hypot(x - s[0] - u * dx, y - s[1] - u * dy);
-  }
-
   // Une étiquette nomme un rectangle de l'écran (objet) ou un segment (flèche).
   function Etiquettes(couche) {
     this.couche = couche;
@@ -181,29 +162,30 @@
   }
 
   Etiquettes.prototype.ajouter = function (texte, couleur) {
-    var e = element('div', 'position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap;' +
-      'font:600 14px/20px "Segoe UI",system-ui,sans-serif;padding:0 5px;border-radius:4px;' +
-      'background:rgba(255,255,255,.84);color:' + lisible(couleur || '#1f2933'));
+    // Couleurs et police dans style.css.
+    var e = element('div', 'position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap');
     e.className = 'labo-etiquette';
+    if (couleur) Labo.teinter(e, couleur);
     e.textContent = texte;
     this.couche.appendChild(e);
-    // Trait fin vers la pointe de la flèche, montré seulement si l'étiquette a dû s'en éloigner.
-    var trait = element('div', 'position:absolute;left:0;top:0;height:1px;transform-origin:0 50%;' +
-      'visibility:hidden;background:' + e.style.color);
-    this.couche.insertBefore(trait, this.couche.firstChild);
-    var etiquette = { element: e, trait: trait, l: 0, h: 0, visible: false, affichee: false, objet: null, segment: null,
+    var etiquette = { element: e, l: 0, h: 0, visible: false, affichee: false, objet: null, segment: null,
       x: 0, y: 0, rayon: 0, points: [],          // silhouette de l'objet : centre, et rayon ou coins
-      rect: [0, 0, 0, 0], dx: 0, dy: 0, choix: -1, relie: false };
+      rect: [0, 0, 0, 0], choix: -1, attente: 0, ux: 0, uy: -1 };
     this.liste.push(etiquette);
     return etiquette;
   };
 
-  // Choisit une place à chaque étiquette, dans l'ordre : jamais sur ce qu'elle nomme ni sur une
-  // autre étiquette, si possible à l'écart des autres objets et flèches, et près de sa place
-  // précédente pour ne pas sauter d'une image à l'autre.
-  Etiquettes.prototype.placer = function (largeur, hauteur, dt) {
-    var actives = this.liste.filter(function (e) { return e.visible; });
+  // Après un changement de vue : les noms d’objets choisissent une nouvelle place.
+  Etiquettes.prototype.replacer = function () { this.liste.forEach(function (e) { e.choix = -1; }); };
+
+  // Au bout de sa flèche pour un vecteur, toujours : elle ne l'évite pas et n'évite rien. Un objet garde la même place
+  // à côté de lui ; elle est choisie au départ, puis changée seulement si une autre étiquette la cache longtemps.
+  // zone : [gauche, haut, droite, bas], la partie de l'image que rien ne recouvre.
+  Etiquettes.prototype.placer = function (zone, dt) {
     var essai = [0, 0, 0, 0], large = [0, 0, 0, 0], lignes = this.lignes, nbLignes = this.nbLignes;
+    var visibles = this.liste.filter(function (e) { return e.visible; });
+    var fleches = visibles.filter(function (e) { return e.segment; }), noms = visibles.filter(function (e) { return !e.segment; });
+    var actives = fleches.concat(noms);
 
     // Demi-largeur de la silhouette de l'objet dans la direction (ux, uy), depuis son centre.
     function bord(e, ux, uy) {
@@ -212,44 +194,52 @@
       }
       return max + e.rayon;
     }
-    // Le rectangle essayé touche-t-il l'objet qu'il nomme ? Non s'il en est séparé dans une direction.
-    function couvre(e) {
-      return !DIRECTIONS.some(function (u) {
-        var x = (essai[0] + essai[2]) / 2 - e.x, y = (essai[1] + essai[3]) / 2 - e.y;
-        return x * u[0] + y * u[1] - (Math.abs(u[0]) * e.l + Math.abs(u[1]) * e.h) / 2 > bord(e, u[0], u[1]);
-      });
-    }
-
-    function gene(e, i) {
-      var cout = 0, j, r;
-      if (essai[0] < 2 || essai[1] < 2 || essai[2] > largeur - 2 || essai[3] > hauteur - 2) cout += 4000;
-      for (j = 0; j < i; j++) if (croise(essai, actives[j].rect)) cout += 20000;
-      var cx = (essai[0] + essai[2]) / 2, cy = (essai[1] + essai[3]) / 2;
-      var propre = e.segment ? ecartSegment(e.segment, cx, cy) : 0;
-      for (j = 0; j < actives.length; j++) {
-        r = actives[j];
-        // Plus près d'une autre flèche que de la sienne, elle semblerait la nommer.
-        if (e.segment && r.segment && r !== e && ecartSegment(r.segment, cx, cy) < propre) cout += 200;
-        if (r.objet && r !== e && croise(essai, r.objet)) cout += 70;
-        if (r.segment && traverse(r.segment, essai)) cout += r === e ? 9000 : 60;
-      }
-      if (!e.segment && couvre(e)) cout += 9000;
-      for (j = 0; j < 4; j++) large[j] = essai[j] + (j < 2 ? -MARGE_LIGNE : MARGE_LIGNE);
-      for (j = 0; j < nbLignes; j++) {
-        // Près d'un support, l'étiquette semblerait nommer le support.
-        if (traverse(lignes[j], essai)) cout += 38;
-        else if (traverse(lignes[j], large)) cout += lignes[j].support ? 30 : 10;
-      }
-      return cout;
-    }
-    // Rectangle centré en (x, y), ramené dans l'image.
+    // Rectangle centré en (x, y), ramené dans la zone.
     function centrer(e, x, y) {
-      var cx = Math.min(Math.max(x, e.l / 2 + 3), largeur - e.l / 2 - 3);
-      var cy = Math.min(Math.max(y, e.h / 2 + 3), hauteur - e.h / 2 - 3);
+      var cx = Math.min(Math.max(x, zone[0] + e.l / 2 + 3), zone[2] - e.l / 2 - 3);
+      var cy = Math.min(Math.max(y, zone[1] + e.h / 2 + 3), zone[3] - e.h / 2 - 3);
       essai[0] = cx - e.l / 2;
       essai[1] = cy - e.h / 2;
       essai[2] = cx + e.l / 2;
       essai[3] = cy + e.h / 2;
+    }
+    function poser(e) {
+      for (var k = 0; k < 4; k++) e.rect[k] = essai[k];
+      e.element.style.transform = 'translate(' + essai[0].toFixed(1) + 'px,' + essai[1].toFixed(1) + 'px)';
+    }
+    function cachee(i) {
+      for (var j = 0; j < i; j++) if (croise(essai, actives[j].rect)) return true;
+      return false;
+    }
+    // Place numéro n d'un objet : juste au bord de sa silhouette, ou plus loin.
+    function essayer(e, n) {
+      var u = DIRECTIONS[n % DIRECTIONS.length], g = ECART + DISTANCES[Math.floor(n / DIRECTIONS.length)];
+      var loin = bord(e, u[0], u[1]) + g + (Math.abs(u[0]) * e.l + Math.abs(u[1]) * e.h) / 2;
+      var x = e.x + u[0] * loin, y = e.y + u[1] * loin;
+      centrer(e, x, y);
+      return Math.hypot((essai[0] + essai[2]) / 2 - x, (essai[1] + essai[3]) / 2 - y);     // rentrée dans l'image
+    }
+    function choisir(e, i) {
+      var meilleur = Infinity, choix = 0;
+      for (var n = 0; n < DISTANCES.length * DIRECTIONS.length; n++) {
+        var cout = 10 * essayer(e, n) + 40 * Math.floor(n / DIRECTIONS.length) + 3 * (n % DIRECTIONS.length), j;
+        if (cachee(i)) cout += 20000;
+        for (j = 0; j < actives.length; j++) {
+          if (actives[j].segment && traverse(actives[j].segment, essai)) cout += 60;
+          if (actives[j].objet && actives[j] !== e && croise(essai, actives[j].objet)) cout += 70;
+        }
+        for (j = 0; j < 4; j++) large[j] = essai[j] + (j < 2 ? -MARGE_LIGNE : MARGE_LIGNE);
+        for (j = 0; j < nbLignes; j++) {
+          // Près d'un support, l'étiquette semblerait nommer le support.
+          if (traverse(lignes[j], essai)) cout += 38;
+          else if (traverse(lignes[j], large)) cout += lignes[j].support ? 30 : 10;
+        }
+        if (cout < meilleur) {
+          meilleur = cout;
+          choix = n;
+        }
+      }
+      return choix;
     }
 
     actives.forEach(function (e, i) {
@@ -259,60 +249,30 @@
         e.h = Math.ceil(taille.height);
       }
       var s = e.segment;
-      var ax = s ? s[2] : e.x, ay = s ? s[3] : e.y;
-      var sens = s ? Math.atan2(s[3] - s[1], s[2] - s[0]) : 0;
-      if (s && Math.hypot(s[3] - s[1], s[2] - s[0]) < 4) sens = -Math.PI / 2;
-      var directions = (s ? ANGLES : DIRECTIONS).length;
-      var meilleur = Infinity, mx = 0, my = 0, choix = -1;
-
-      for (var a = 0; a < DISTANCES.length && meilleur > 40 * a; a++) {
-        for (var d = 0; d < directions; d++) {
-          var x, y, g = ECART + DISTANCES[a];
-          if (s) {
-            var cx = Math.cos(sens + ANGLES[d]), cy = Math.sin(sens + ANGLES[d]);
-            var recul = g + e.rayon + Math.min(e.l / 2 / Math.max(Math.abs(cx), 1e-6), e.h / 2 / Math.max(Math.abs(cy), 1e-6));
-            x = ax + cx * recul;
-            y = ay + cy * recul;
-          } else {
-            // Juste au bord de la silhouette dans cette direction, donc jamais dessus.
-            var ux = DIRECTIONS[d][0], uy = DIRECTIONS[d][1];
-            var loin = bord(e, ux, uy) + g + (Math.abs(ux) * e.l + Math.abs(uy) * e.h) / 2;
-            x = ax + ux * loin;
-            y = ay + uy * loin;
-          }
-          centrer(e, x, y);
-          var place = a * directions + d;
-          var cout = gene(e, i) + 40 * a + 3 * d - (place === e.choix ? 45 : 0);
-          if (cout < meilleur) {
-            meilleur = cout;
-            choix = place;
-            mx = (essai[0] + essai[2]) / 2 - ax;
-            my = (essai[1] + essai[3]) / 2 - ay;
-          }
+      if (s) {
+        // Vue presque par la pointe, une flèche n'a plus de direction à l'écran : la dernière est gardée.
+        var n = Math.hypot(s[2] - s[0], s[3] - s[1]);
+        if (n > SANS_DIRECTION || !e.affichee) {
+          e.ux = n > 0 ? (s[2] - s[0]) / n : 0;
+          e.uy = n > 0 ? (s[3] - s[1]) / n : -1;
         }
+        var recul = COLLE + e.rayon + (Math.abs(e.ux) * e.l + Math.abs(e.uy) * e.h) / 2;
+        centrer(e, s[2] + e.ux * recul, s[3] + e.uy * recul);
+        poser(e);
+        return;
       }
-
-      // Glisse vers sa nouvelle place, sauf si elle passait sur une autre étiquette ou l'objet.
-      e.choix = choix;
-      var f = e.affichee ? 1 - Math.exp(-dt / 0.09) : 1;
-      centrer(e, ax + e.dx + (mx - e.dx) * f, ay + e.dy + (my - e.dy) * f);
-      if (f < 1 && gene(e, i) >= 4000) centrer(e, ax + mx, ay + my);
-      e.dx = (essai[0] + essai[2]) / 2 - ax;
-      e.dy = (essai[1] + essai[3]) / 2 - ay;
-      for (var k = 0; k < 4; k++) e.rect[k] = essai[k];
-      e.element.style.transform = 'translate(' + essai[0].toFixed(1) + 'px,' + essai[1].toFixed(1) + 'px)';
-      var tx = Math.min(Math.max(ax, essai[0]), essai[2]) - ax, ty = Math.min(Math.max(ay, essai[1]), essai[3]) - ay;
-      var ecart = Math.hypot(tx, ty);
-      e.relie = !!s && ecart > TRAIT_MIN;
-      if (e.relie) {
-        e.trait.style.width = ecart.toFixed(1) + 'px';
-        e.trait.style.transform = 'translate(' + ax.toFixed(1) + 'px,' + ay.toFixed(1) + 'px) rotate(' +
-          Math.atan2(ty, tx).toFixed(3) + 'rad)';
+      if (e.choix < 0) e.choix = choisir(e, i);
+      essayer(e, e.choix);
+      e.attente = cachee(i) ? e.attente + dt : 0;
+      if (e.attente > PATIENCE) {
+        e.attente = 0;
+        e.choix = choisir(e, i);
+        essayer(e, e.choix);
       }
+      poser(e);
     });
 
     this.liste.forEach(function (e) {
-      e.trait.style.visibility = e.visible && e.relie ? 'visible' : 'hidden';
       if (e.visible !== e.affichee) {
         e.element.style.visibility = e.visible ? 'visible' : 'hidden';
         e.affichee = e.visible;
@@ -330,14 +290,14 @@
   }
 
   // options, facultatives. tactile : écran de téléphone. surPerte() : le navigateur a repris la carte graphique ;
-  // cette scène ne dessinera plus, il faut la détruire et en créer une autre.
+  // cette scène ne dessinera plus, il faut la détruire et en créer une autre. marges() : {haut, droite, bas, gauche}, px
+  // de la scène recouverts par des panneaux ; le mouvement est cadré dans le reste.
   Labo.creerScene = function (conteneur, fiche, options) {
     options = options || {};
     if (typeof THREE === 'undefined') {
       throw new Labo.Erreur3D('L’affichage 3D n’a pas pu être chargé.');
     }
-    var canvas = element('canvas', 'display:block;width:100%;height:100%;touch-action:none;' +
-      'background:radial-gradient(ellipse at 50% 42%,#f7f8fa 0%,#eceff2 48%,#d9dee4 100%)');
+    var canvas = element('canvas', 'display:block;width:100%;height:100%;touch-action:none');
     var contexte = contexteWebGL(canvas), renderer;
     try {
       if (!contexte) throw new Error('WebGL absent');
@@ -372,7 +332,7 @@
 
     var scene = new THREE.Scene(), racine = new THREE.Group();
     var camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 200);
-    var atelier = Labo.creerAtelier(), sable = null;
+    var atelier = Labo.creerAtelier(options.theme || Labo.theme.actuel()), sable = null;
     var etiquettes = new Etiquettes(couche);
     var reflets = environnement(renderer);
     scene.environment = reflets.texture;
@@ -428,7 +388,7 @@
     }
 
     // --- Contenu, créé à la première image d'après les valeurs de la fiche ---
-    var objets = null, vecteurs = null, montrerVecteurs = true, sources = [];
+    var objets = null, vecteurs = null, montrerVecteurs = true, vecteursCaches = new Set(), sources = [];
     var tempsPrecedent = 0;
 
     function construire(image) {
@@ -502,7 +462,7 @@
           norme + (reference - norme) * Math.exp(-dt / ADAPTATION) : norme);
       });
       vecteurs.forEach(function (fleche, i) {
-        var v = image.vecteurs[i], visible = montrerVecteurs && fini3(v.origine) && fini3(v.composantes);
+        var v = image.vecteurs[i], visible = montrerVecteurs && !vecteursCaches.has(i) && fini3(v.origine) && fini3(v.composantes);
         if (visible) {
           var norme = Math.hypot.apply(null, v.composantes);
           fleche.longueur = norme > 0 ? FLECHE * norme / references[v.unite] : 0;
@@ -518,6 +478,7 @@
 
     // --- Étiquettes ---
     var largeur = 1, hauteur = 1, projete = new THREE.Vector3();
+    var zone = [0, 0, 1, 1], hauteurLibre = 1;   // la partie que rien ne recouvre
     function versEcran(v) {
       v.project(camera);
       v.x = (v.x + 1) / 2 * largeur;
@@ -552,7 +513,7 @@
           projete.copy(modele.groupe.position);
           var distance = projete.distanceTo(camera.position);
           e.visible = versEcran(projete);
-          var rayon = modele.rayon / distance * hauteur / 2 / Math.tan(FOV * Math.PI / 360);
+          var rayon = modele.rayon / distance * hauteurLibre / 2 / Math.tan(FOV * Math.PI / 360);
           r[0] = projete.x - rayon;
           r[1] = projete.y - rayon;
           r[2] = projete.x + rayon;
@@ -591,12 +552,12 @@
           s[2 * i + 1] = projete.y;
         }
         // Vue par la pointe, une flèche n'est plus qu'un disque : l'étiquette s'en écarte.
-        var parUnite = hauteur / 2 / Math.tan(FOV * Math.PI / 360) / fleche.groupe.position.distanceTo(camera.position);
+        var parUnite = hauteurLibre / 2 / Math.tan(FOV * Math.PI / 360) / fleche.groupe.position.distanceTo(camera.position);
         var raccourci = Math.hypot(s[2] - s[0], s[3] - s[1]) / (fleche.longueur * parUnite);
         e.rayon = Labo.RAYON_POINTE * parUnite * Math.max(0, 1 - raccourci);
       });
       majLignes();
-      etiquettes.placer(largeur, hauteur, dt);
+      etiquettes.placer(zone, dt);
     }
 
     // --- Caméra ---
@@ -647,6 +608,7 @@
       if (immediat || matchMedia('(prefers-reduced-motion: reduce)').matches) {
         transition = null;
         poser(fin.cible, fin.ecart);
+        etiquettes.replacer();
         return;
       }
       var debut = new THREE.Spherical().setFromVector3(camera.position.clone().sub(commandes.target));
@@ -697,7 +659,10 @@
       var a = transition.ecart, b = transition.fin.ecart;
       poser(transition.cible.clone().lerp(transition.fin.cible, f), new THREE.Spherical(
         a.radius + (b.radius - a.radius) * f, a.phi + (b.phi - a.phi) * f, a.theta + (b.theta - a.theta) * f));
-      if (u === 1) transition = null;
+      if (u === 1) {
+        transition = null;
+        etiquettes.replacer();
+      }
     }
 
     // --- Taille et qualité ---
@@ -708,14 +673,58 @@
       lumiere.principale.castShadow = q.ombres;
     }
 
+    // La caméra vise la zone libre, au format et à l'angle habituels ; le reste de l'image déborde autour.
+    function viser(l, h, marges) {
+      var m = marges || { haut: 0, droite: 0, bas: 0, gauche: 0 };
+      // Des panneaux qui ne laissent presque rien : mieux vaut un mouvement caché en partie que minuscule.
+      if (l - m.gauche - m.droite < 120 || h - m.haut - m.bas < 90) m = { haut: 0, droite: 0, bas: 0, gauche: 0 };
+      zone = [m.gauche, m.haut, l - m.droite, h - m.bas];
+      hauteurLibre = zone[3] - zone[1];
+      camera.aspect = (zone[2] - zone[0]) / hauteurLibre;
+      if (m.haut || m.droite || m.bas || m.gauche) camera.setViewOffset(zone[2] - zone[0], hauteurLibre, -m.gauche, -m.haut, l, h);
+      else camera.clearViewOffset();
+      camera.updateProjectionMatrix();
+    }
     function redimensionner() {
       if (detruite) return;
       largeur = Math.max(1, conteneur.clientWidth);
       hauteur = Math.max(1, conteneur.clientHeight);
       renderer.setSize(largeur, hauteur, false);
-      camera.aspect = largeur / hauteur;
-      camera.updateProjectionMatrix();
+      viser(largeur, hauteur, options.marges && options.marges());
       cadrerRegard();
+    }
+
+    // Une image du mouvement à cet instant, sans flèches ni étiquettes, sur fond transparent : un canevas de l × h px.
+    // La scène affichée est redessinée aussitôt après, telle qu'elle était. theme : 'image' par défaut.
+    function photographier(l, h, theme) {
+      if (detruite || perdue || !objets || contexte.isContextLost()) return null;
+      var avant = { theme: atelier.theme, position: camera.position.clone(), cible: commandes.target.clone() };
+      var fleches = vecteurs.map(function (v) { return v.groupe.visible; });
+      var image = document.createElement('canvas');
+      image.width = l;
+      image.height = h;
+      ignorer = true;
+      atelier.peindre(theme || 'image');
+      vecteurs.forEach(function (v) { v.groupe.visible = false; });
+      renderer.setPixelRatio(1);
+      renderer.setSize(2 * l, 2 * h, false);
+      viser(2 * l, 2 * h);
+      var direction = vueLibre ? commandes.target.clone().sub(camera.position).toArray() : fiche.vues[vue].direction;
+      var c = Labo.cadrer({ min: cadree.min.toArray(), max: cadree.max.toArray() }, direction, FOV, camera.aspect);
+      camera.position.fromArray(c.position);
+      camera.lookAt(new THREE.Vector3().fromArray(c.cible));
+      renderer.render(scene, camera);
+      image.getContext('2d').drawImage(canvas, 0, 0, l, h);
+
+      atelier.peindre(avant.theme);
+      vecteurs.forEach(function (v, i) { v.groupe.visible = fleches[i]; });
+      appliquerQualite();
+      renderer.setSize(largeur, hauteur, false);
+      viser(largeur, hauteur, options.marges && options.marges());
+      camera.position.copy(avant.position);
+      camera.lookAt(avant.cible);
+      renderer.render(scene, camera);
+      return image;
     }
 
     // Cadence réelle, mesurée par tranches de 2 s. Un onglet caché ou un arrêt isolé ne compte
@@ -766,6 +775,8 @@
       renderer: renderer,
       allerVue: allerVue,
       redimensionner: redimensionner,
+      photographier: photographier,
+      peindre: function (theme) { if (!detruite) atelier.peindre(theme); },
       regard: regard,
       reprendre: reprendre,
       verifier: function () { if (contexte.isContextLost()) perdre(); },
@@ -788,7 +799,15 @@
         effacerTraces();
         cadrerRegard();
       },
-      vecteursVisibles: function (visibles) { montrerVecteurs = !!visibles; },
+      // caches, facultatif : rangs des vecteurs que l’élève a décochés.
+      vecteursVisibles: function (visibles, caches) {
+        montrerVecteurs = !!visibles;
+        vecteursCaches = new Set(caches);
+      },
+      // Place choisie par chaque étiquette montrée, pour les tests.
+      placesEtiquettes: function () {
+        return etiquettes.liste.filter(function (e) { return e.visible; }).map(function (e) { return { texte: e.element.textContent, choix: e.choix, rect: e.rect.slice(), pointe: e.segment ? e.segment.slice(2) : null }; });
+      },
 
       // L'instant montré a sauté à t : les traces sont refaites depuis chemin, [{t, points}] avec un point par
       // objet « trajectoire », et les grains en l'air disparaissent. À appeler avant rendre(). Renvoie faux si la

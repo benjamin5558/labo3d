@@ -19,7 +19,10 @@
     var ouvrir = options.ouvrir || function (adresse) { location.href = adresse; };
     var fin = new AbortController();
     var page = el('div', 'poche'), entete = el('header'), principal = el('main');
-    entete.append(el('h1', '', 'Labo 3D'));
+    var nom = el('h1', '', 'Labo 3D'), haut = el('div', 'marque');
+    nom.prepend(outils.dessinerLogo());
+    haut.append(nom, Labo.theme.controle(fin.signal));
+    entete.append(haut);
     page.append(entete, principal);
 
     // --- Installer l'application ---
@@ -73,8 +76,15 @@
     enteteMiennes.append(titreMiennes, bouton('', 'Importer des animations', function () { fichier.click(); }));
     var zoneImport = el('div', 'import'), liste = el('ul', 'liste'), vide = el('p', 'vide');
     miennes.append(enteteMiennes, fichier, zoneImport, vide, liste);
-    var modeles = el('section', 'modeles'), messageModeles = el('div'), chapitres = el('div');
-    modeles.append(el('h2', '', 'Modèles prêts à l’emploi'), messageModeles, chapitres);
+    var modeles = el('section', 'modeles'), messageModeles = el('div'), grille = el('ul', 'grille'), chapitre = '';
+    var filtres = outils.creerFiltres(function (nom) {
+      chapitre = nom;
+      if (champ.value && !estEnonce(champ.value.trim())) {     // sinon un chapitre pourrait sembler vide
+        champ.value = '';
+        surTexte();
+      } else filtrer();
+    });
+    modeles.append(el('h2', '', 'Modèles prêts à l’emploi'), messageModeles, filtres.barre, grille);
     var pied = el('footer');
     pied.append(el('p', '', 'Les animations se créent et se corrigent sur ton PC. Exporte-les ensuite depuis l’accueil de Labo 3D, et importe-les ici.'),
       el('p', 'licence', 'Dessin 3D : Three.js, licence MIT.'));
@@ -84,14 +94,9 @@
     var catalogue = [], animations = [], minuterie = 0;
     fin.signal.addEventListener('abort', function () { clearTimeout(minuterie); });
 
-    function creerImage(reference, chapitre) {
-      var cadreImage = el('div', 'vignette'), vignette = memoire.lire(VIGNETTE + reference);
-      if (typeof vignette === 'string' && vignette.startsWith('data:image/')) {
-        var img = el('img');
-        img.alt = '';
-        img.src = vignette;
-        cadreImage.append(img);
-      } else cadreImage.append(outils.dessiner(chapitre));
+    function encadrer(image) {
+      var cadreImage = el('div', 'vignette');
+      cadreImage.append(image);
       return cadreImage;
     }
 
@@ -108,7 +113,11 @@
       ajusterChamp();
       filtrer();
     }
-    champ.addEventListener('input', surTexte);
+    champ.addEventListener('input', function () {
+      chapitre = '';                             // la recherche porte sur tous les chapitres
+      filtres.choisir('');
+      surTexte();
+    });
     champ.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
       e.preventDefault();                        // « Rechercher » range le clavier et montre le résultat
@@ -121,14 +130,10 @@
         ligne.hidden = !Labo.chercherAnimations([animations[i]], mots).length;
         if (!ligne.hidden) n++;
       });
-      Array.from(chapitres.children).forEach(function (bloc) {
-        var trouves = 0;
-        bloc.querySelectorAll('.modele').forEach(function (e) {
-          e.hidden = !Labo.chercherAnimations([catalogue.find(function (x) { return x.id === e.dataset.id; })], mots).length;
-          if (!e.hidden) trouves++;
-        });
-        bloc.hidden = !trouves;
-        m += trouves;
+      Array.from(grille.children).forEach(function (e) {
+        var modele = catalogue.find(function (x) { return x.id === e.dataset.id; });
+        e.hidden = !!chapitre && modele.chapitre !== chapitre || !Labo.chercherAnimations([modele], mots).length;
+        if (!e.hidden) m++;
       });
       miennes.hidden = !!mots && !n;
       modeles.hidden = !!mots && !m;
@@ -163,11 +168,11 @@
 
     // --- Modèles ---
     function creerModele(modele) {
-      var ligne = el('li', 'modele'), texte = el('div'), titre = el('h4'), reference = Labo.referenceModele(modele.id);
+      var ligne = el('li', 'modele'), texte = el('div'), titre = el('h3'), reference = Labo.referenceModele(modele.id);
       ligne.dataset.id = modele.id;
       titre.append(outils.lien(modele.titre, outils.adresse(reference)));
       texte.append(titre, el('p', 'extrait', outils.premiereLigne(modele.enonce)));
-      ligne.append(creerImage(reference, modele.chapitre), texte);
+      ligne.append(encadrer(outils.imageModele(modele)), texte);
       return ligne;
     }
     async function chargerModeles() {
@@ -178,13 +183,8 @@
         return;
       }
       messageModeles.replaceChildren();
-      var noms = Array.from(new Set(catalogue.map(function (m) { return m.chapitre; })));
-      chapitres.replaceChildren.apply(chapitres, noms.map(function (nom) {
-        var bloc = el('section'), ul = el('ul', 'liste');
-        ul.append.apply(ul, catalogue.filter(function (m) { return m.chapitre === nom; }).map(creerModele));
-        bloc.append(el('h3', '', nom), ul);
-        return bloc;
-      }));
+      filtres.remplir(Array.from(new Set(catalogue.map(function (m) { return m.chapitre; }))));
+      grille.replaceChildren.apply(grille, catalogue.map(creerModele));
       filtrer();
     }
 
@@ -204,7 +204,7 @@
         [animation.chapitre, outils.texteDate(animation.creee)].filter(Boolean).join(' · ')));
       corbeille.append(dessinerCorbeille());
       corbeille.setAttribute('aria-label', 'Supprimer « ' + animation.titre + ' »');
-      ligne.append(creerImage(animation.id, animation.chapitre), texte, corbeille);
+      ligne.append(encadrer(outils.imageGardee(memoire, animation.id) || outils.dessiner(animation.chapitre)), texte, corbeille);
 
       function demander() {
         var form = el('form'), oui = el('button', 'danger', 'Supprimer'), erreurs = el('div'), restes = Array.from(ligne.children);
@@ -358,7 +358,6 @@
     window.addEventListener('pageshow', function (e) {
       if (!e.persisted) return;
       chargerMiennes();
-      chargerModeles();                          // images prises depuis
     }, { signal: fin.signal });
     return { pret: pret, entete: entete, quitter: function () { fin.abort(); page.remove(); } };
   };

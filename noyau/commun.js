@@ -77,7 +77,8 @@
       date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
   }
   Labo.outilsPage = { el: el, bouton: bouton, lien: lien, alerte: alerte, ligneBoutons: ligneBoutons, boutonRecharger: boutonRecharger,
-    premiereLigne: premiereLigne, citer: citer, adresse: adresse, texteDate: texteDate, dessiner: dessiner };
+    premiereLigne: premiereLigne, citer: citer, adresse: adresse, texteDate: texteDate, dessiner: dessiner,
+    dessinerLogo: dessinerLogo, imageModele: imageModele, imageGardee: imageGardee, creerFiltres: creerFiltres };
 
   // Dessin d'un modèle jamais ouvert, un par chapitre : tracé, puis cercles [x, y, rayon].
   var DESSINS = {
@@ -91,17 +92,80 @@
     'Particules chargées': ['M4 15H44M6 20C6 4 14 4 14 15S8 26 8 17C8 4 24 4 24 15S18 26 18 17C18 4 34 4 34 15S28 26 28 17C28 6 36 4 41 9', []]
   };
   var DESSIN = ['M10 4V26H42M10 26L22 14', []];
+  function svg(nom, attributs) {
+    var e = document.createElementNS('http://www.w3.org/2000/svg', nom);
+    Object.keys(attributs).forEach(function (a) { e.setAttribute(a, attributs[a]); });
+    return e;
+  }
   function dessiner(chapitre) {
     var dessin = Object.hasOwn(DESSINS, chapitre) ? DESSINS[chapitre] : DESSIN;
-    function svg(nom, attributs) {
-      var e = document.createElementNS('http://www.w3.org/2000/svg', nom);
-      Object.keys(attributs).forEach(function (a) { e.setAttribute(a, attributs[a]); });
-      return e;
-    }
     var image = svg('svg', { viewBox: '0 0 48 30', 'aria-hidden': 'true' });
     image.appendChild(svg('path', { d: dessin[0] }));
     dessin[1].forEach(function (c) { image.appendChild(svg('circle', { cx: c[0], cy: c[1], r: c[2] })); });
     return image;
+  }
+
+  // Un atome : trois orbites de la couleur du texte, un noyau laiton.
+  function dessinerLogo() {
+    var image = svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', 'class': 'logo' });
+    [0, 60, 120].forEach(function (angle) {
+      image.appendChild(svg('ellipse', { cx: 12, cy: 12, rx: 10.4, ry: 4.1, transform: 'rotate(' + angle + ' 12 12)' }));
+    });
+    image.appendChild(svg('circle', { cx: 12, cy: 12, r: 2.1 }));
+    return image;
+  }
+
+  // --- Images des cartes ---
+
+  // Faites d'avance par outils/images-modeles.ps1, transparentes : elles vont aux deux thèmes. Un modèle sans image
+  // garde le dessin de son chapitre.
+  function imageModele(modele) {
+    var img = el('img');
+    img.alt = '';
+    img.width = 640;
+    img.height = 420;
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.addEventListener('error', function () { img.replaceWith(dessiner(modele.chapitre)); });
+    img.src = RACINE + 'modeles/images/' + encodeURIComponent(modele.id) + '.webp';
+    return img;
+  }
+  // Image prise à la première ouverture d'une animation : {neuve, image}, image null s'il n'y en a pas. Les anciennes,
+  // un simple texte, ont un fond clair ; elles sont refaites à la prochaine ouverture.
+  Labo.lireVignette = function (memoire, id) {
+    var lue = memoire.lire(Labo.VIGNETTE + id), neuve = !!lue && typeof lue === 'object', image = neuve ? lue.image : lue;
+    return typeof image === 'string' && image.startsWith('data:image/') ? { neuve: neuve, image: image } : { neuve: false, image: null };
+  };
+  function imageGardee(memoire, id) {
+    var lue = Labo.lireVignette(memoire, id);
+    if (!lue.image) return null;
+    var img = el('img', lue.neuve ? '' : 'opaque');
+    img.alt = '';
+    img.src = lue.image;
+    return img;
+  }
+
+  // Filtres par chapitre : une rangée de boutons, « Tous » d'abord. surChoix(nom ou '').
+  // Renvoie {barre, remplir(noms), choisir(nom)}.
+  function creerFiltres(surChoix) {
+    var barre = el('div', 'filtres'), choisi = '';
+    barre.setAttribute('role', 'group');
+    barre.setAttribute('aria-label', 'Chapitres des modèles');
+    function choisir(nom) {
+      choisi = nom;
+      Array.from(barre.children).forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.chapitre === choisi); });
+    }
+    return { barre: barre, choisir: choisir, remplir: function (noms) {
+      barre.replaceChildren.apply(barre, [''].concat(noms).map(function (nom) {
+        var b = bouton('', nom || 'Tous', function () {
+          choisir(nom);
+          surChoix(nom);
+        });
+        b.dataset.chapitre = nom;
+        return b;
+      }));
+      choisir(noms.includes(choisi) ? choisi : '');
+    } };
   }
 
   // --- Recherche ---

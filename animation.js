@@ -34,37 +34,23 @@
     return lien;
   }
 
-  // Petite image de la scène pour la carte de l'accueil, prise une seule fois.
-  function prendreVignette(conteneur, id, prefixe) {
+  // Petite image de la scène pour la carte de l'accueil, prise une seule fois : transparente, elle va aux deux thèmes.
+  function prendreVignette(animation, id, prefixe, signal) {
     var memoire = Labo.memoire(prefixe), cle = Labo.VIGNETTE + id;
-    if (memoire.lire(cle)) return;
-    var debut = performance.now();
-    requestAnimationFrame(function essayer(maintenant) {
-      if (maintenant - debut < ATTENTE_VIGNETTE) {
-        requestAnimationFrame(essayer);
+    if (Labo.lireVignette(memoire, id).neuve) return;
+    setTimeout(function essayer() {
+      if (signal.aborted) return;
+      if (document.hidden) {
+        setTimeout(essayer, ATTENTE_VIGNETTE);
         return;
       }
-      // Cette fonction passe après le dessin de la même image : le canevas n'est pas encore effacé.
-      var scene = conteneur.querySelector('.scene canvas');
-      if (!scene || !scene.width || !scene.height) return;
-      var image = document.createElement('canvas'), ctx = image.getContext('2d');
-      image.width = 480;
-      image.height = 300;
-      ctx.fillStyle = '#eceff2';
-      ctx.fillRect(0, 0, image.width, image.height);
-      var echelle = Math.min(image.width / scene.width, image.height / scene.height);
-      var l = scene.width * echelle, h = scene.height * echelle;
-      var x = (image.width - l) / 2, y = (image.height - h) / 2;
-      ctx.drawImage(scene, x, y, l, h);
-      // Les bords de la scène sont prolongés sur les côtés : la limite du sol ne se voit pas.
-      if (x > 0) {
-        ctx.drawImage(scene, 0, 0, 1, scene.height, 0, 0, x + 1, h);
-        ctx.drawImage(scene, scene.width - 1, 0, 1, scene.height, x + l - 1, 0, x + 1, h);
-      }
-      // Safari ne sait pas écrire le WebP : il donnerait un PNG, dix fois plus lourd.
+      var image = animation.photographier(480, 315);
+      if (!image) return;
       var texte = image.toDataURL('image/webp', 0.8);
-      memoire.ecrire(cle, texte.startsWith('data:image/webp') ? texte : image.toDataURL('image/jpeg', 0.8));
-    });
+      // Safari ne sait pas écrire le WebP : il donne un PNG, bien plus lourd, donc plus petit.
+      if (!texte.startsWith('data:image/webp')) texte = animation.photographier(320, 210).toDataURL('image/png');
+      memoire.ecrire(cle, { image: texte });
+    }, ATTENTE_VIGNETTE);
   }
 
   // Place d'une annonce sur l'animation : sous le titre, ou en haut du premier onglet sur le téléphone.
@@ -106,7 +92,13 @@
       '#' + conteneur.querySelector('.enonce').id);
     texte.append('Modèle prêt à l’emploi. ', comparer, ' : ils peuvent être différents.');
     var garder = outils.bouton('', 'Garder dans Mes animations', ouvrirFormulaire);
-    bande.append(texte, garder);
+    var entete = conteneur.querySelector('.titre .outils');      // sur le PC ; sinon à côté du texte
+    function rangerGarder() {
+      if (entete) entete.prepend(garder);
+      else bande.append(garder);
+    }
+    bande.append(texte);
+    rangerGarder();
     annoncer(conteneur, bande);
 
     function ouvrirFormulaire() {
@@ -118,7 +110,8 @@
       nom.id = etiquette.htmlFor = 'nom-copie';
       valider.type = 'submit';
       function fermer() {
-        bande.replaceChildren(texte, garder);
+        bande.replaceChildren(texte);
+        rangerGarder();
         garder.focus();
       }
       formulaire.append(etiquette, nom, valider, outils.bouton('', 'Annuler', fermer),
@@ -144,6 +137,7 @@
           valider.disabled = false;
         }
       });
+      garder.remove();
       bande.replaceChildren(formulaire);
       nom.focus();
       nom.select();
@@ -234,7 +228,7 @@
         document.title = donnees.titre + ' – Labo 3D';
         if (demande.modele) montrerModele(conteneur, demande.modele, donnees, enonce, animation.moteur, options);
         else montrerVersion(conteneur, donnees);
-        if (reference) prendreVignette(conteneur, reference, prefixe);
+        if (demande.id) prendreVignette(animation, reference, prefixe, fin.signal);
         if (suivi) suivi.reprendre();
       }
       return { moteur: animation.moteur, detruire: function () { fin.abort(); animation.detruire(); } };

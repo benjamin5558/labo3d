@@ -48,6 +48,8 @@
       objets: [], vecteurs: [],
       relances: new Set(),            // réglages et options qui changent le départ
       calculs: new Set(),             // réglages et options dont dépendent le mouvement ou les mesures
+      continus: new Set(),            // ceux qui agissent sans cesse sur le mouvement (dérivées)
+      ponctuels: new Set(),           // ceux qui n’agissent qu’au moment d’un événement (choc, arrivée)
       utilises: new Map()             // réglage -> valeur que le calcul prend vraiment
     };
 
@@ -202,8 +204,9 @@
       return ensemble;
     }
     // Formule du calcul : retient les réglages dont elle dépend.
-    function suivie(v, ou, noms) {
+    function suivie(v, ou, noms, ensemble) {
       var lu = formule(v, ou, noms);
+      if (ensemble) ajouterOrigines(lu.utilises, ensemble);
       ajouterOrigines(lu.utilises, code.calculs);
       return lu.f;
     }
@@ -230,7 +233,7 @@
       code.etat.push({
         id: e.id,
         depart: depart.f,
-        derivee: suivie(e.derivee, ou + '.derivee')
+        derivee: suivie(e.derivee, ou + '.derivee', undefined, code.continus)
       });
     });
 
@@ -243,7 +246,7 @@
     if (donnees.evenements !== undefined) {
       chaque('evenements', 20, function (ev, ou) {
         texte(ev.nom, ou + '.nom');
-        var si = suivie(ev.si, ou + '.si');
+        var si = suivie(ev.si, ou + '.si', undefined, code.ponctuels);
         var effets = [];
         var cibles = estObjet(ev.effets) ? Object.keys(ev.effets) : [];
         if (cibles.length === 0 || cibles.length > 20) {
@@ -252,13 +255,15 @@
         }
         cibles.forEach(function (id) {
           if (!etats.has(id)) erreur(ou + '.effets', 'état inconnu « ' + citer(id) + ' »');
-          else effets.push({ rang: rangs.get(id), f: suivie(ev.effets[id], ou + '.effets.' + id) });
+          else effets.push({ rang: rangs.get(id), f: suivie(ev.effets[id], ou + '.effets.' + id, undefined, code.ponctuels) });
         });
         code.evenements.push({ nom: ev.nom, si: si, effets: effets });
       });
     }
 
     var mesures = new Set();
+    var sansTemps = new Set(connus);              // l’équilibre peut lire l’état, celui du dernier changement de réglage
+    sansTemps.delete('t');
     chaque('mesures', 30, function (m, ou) {
       identifiant(m.id, ou + '.id', mesures);
       texte(m.symbole, ou + '.symbole');
@@ -267,12 +272,11 @@
       if (!Number.isInteger(m.decimales) || m.decimales < 0 || m.decimales > 10) {
         erreur(ou + '.decimales', 'entier de 0 à 10 attendu');
       }
-      code.mesures.push({
-        id: m.id,
-        f: suivie(m.expr, ou + '.expr'),
-        equilibre: m.equilibre === undefined || m.equilibre === null ? null :
-          suivie(m.equilibre, ou + '.equilibre', fixesAvecPrecedents)
-      });
+      var mesure = { id: m.id, f: suivie(m.expr, ou + '.expr'), equilibre: null, equilibreDe: new Set() };
+      if (m.equilibre !== undefined && m.equilibre !== null) {
+        mesure.equilibre = suivie(m.equilibre, ou + '.equilibre', sansTemps, mesure.equilibreDe);
+      }
+      code.mesures.push(mesure);
     });
     liste(donnees.courbes, 'courbes', 30).forEach(function (id, i) {
       if (!mesures.has(id)) erreur('courbes[' + i + ']', 'mesure inconnue « ' + citer(id) + ' »');
@@ -461,6 +465,17 @@
       return objet.champs.find(function (c) { return c[0] === 'point'; })[1];
     });
 
+    // Que devient le mouvement en cours quand ce réglage ou cette option change ?
+    // « suite » : il continue de là où il est, avec la nouvelle valeur ;
+    // « depart » : la valeur ne compte qu’au départ ou à un choc, le mouvement est recalculé et montré au même instant ;
+    // « image » : rien n’est à calculer.
+    function agit(id) {
+      if (donnees.options.some(function (x) { return x.id === id && x.redemarre; })) return 'depart';
+      if (code.continus.has(id)) return 'suite';
+      if (code.relances.has(id) || code.ponctuels.has(id)) return 'depart';
+      return code.calculs.has(id) ? 'suite' : 'image';
+    }
+
     var fiche = {
       id: identifiantFiche(donnees.titre),
       titre: donnees.titre,
@@ -473,13 +488,7 @@
       hypotheses: donnees.hypotheses,
       courbes: donnees.courbes,
 
-      // Changer ce réglage ou cette option relance-t-il le mouvement ? Oui si la fiche le demande, ou si le
-      // départ en dépend : continuer montrerait un mouvement parti d'autres valeurs.
-      relance: function (id) {
-        return code.relances.has(id) || donnees.parametres.concat(donnees.options).some(function (x) { return x.id === id && x.redemarre; });
-      },
-      // Le mouvement ou une mesure dépendent-ils de ce réglage ? Sinon, il ne change que l'image.
-      calcule: function (id) { return code.calculs.has(id) || fiche.relance(id); },
+      agit: agit,
       // Valeur que le calcul prend pour ce réglage : la sienne, sauf si une option ou un autre la remplace.
       valeurUtilisee: function (id, p, o) {
         return code.utilises.has(id) ? code.utilises.get(id)(portee(null, p, o, 0)) : p[id];
@@ -522,7 +531,18 @@
           calcule: function (y, p, o, tau) { return lue.f(portee(y, p, o, tau)); }
         };
         if (lue.equilibre) {
-          mesure.equilibre = function (p, o) { return lue.equilibre(portee(null, p, o, 0)); };
+          // morceau, facultatif : {y, origine: {p, o}}, l’état au dernier changement de réglage et les réglages du départ.
+          // Une formule écrite avec une valeur de départ (« r0 ») n’est plus vraie si un réglage dont le départ dépendait
+          // a changé en route : pas d’équilibre alors, plutôt qu’un faux.
+          var duDepart = Array.from(lue.equilibreDe).some(function (id) { return agit(id) === 'depart' && code.relances.has(id); });
+          mesure.equilibre = function (p, o, morceau) {
+            var origine = morceau && morceau.origine;
+            if (duDepart && origine && Array.from(code.relances).some(function (id) {
+              return id in p ? p[id] !== origine.p[id] : !!(o && o[id]) !== !!origine.o[id];
+            })) return NaN;
+            var y = morceau && morceau.y && morceau.y.length ? morceau.y : fiche.etatInitial(p, o);
+            return lue.equilibre(portee(y, p, o, 0));
+          };
         }
         return mesure;
       }),

@@ -13,7 +13,8 @@
 
   // points : [{n, y, vrai, memoire, valeurs, morceau}], par n croissant. n : étape de calcul ;
   //   valeurs : les mesures, dans l'ordre de la fiche.
-  // morceaux : [{n, p, o, geste}], les réglages en vigueur à partir de l'étape n ; geste : celui de l'élève qui les a posés.
+  // morceaux : [{n, p, o, geste, y, origine}], les réglages en vigueur à partir de l’étape n ; y : l’état à cet instant ;
+  //   origine : {p, o} du départ ; geste : celui de l'élève qui les a posés.
   // fantome : {points, evenements} de l'ancienne suite, tant que la nouvelle ne l'a pas remplacée, ou null.
   // evenements : [{t, n, nom}]. fin : dernière étape calculée. arret : message, ou null.
   // vifs : changements de réglage faits en route. version : change quand du calculé est remplacé.
@@ -33,12 +34,14 @@
     this.version++;
     this.vifs = 0;
     this.fantome = null;
-    this.morceaux = [{ n: 0, p: Object.assign({}, p), o: Object.assign({}, o) }];
+    this.origine = { p: Object.assign({}, p), o: Object.assign({}, o) };
+    this.morceaux = [{ n: 0, p: Object.assign({}, p), o: Object.assign({}, o), origine: this.origine }];
     this.points = [];
     this.evenements = [];
     this._bornes = [];
     this._regler();
     this._calcul.redemarrer();
+    this.morceaux[0].y = this._calcul.y.slice();
     this._declenches.length = 0;
     this._constater();
     this._garder(this._calcul.instantane());
@@ -147,7 +150,8 @@
       (!this.fantome || dernier(suite.points).n >= dernier(this.fantome.points).n)) this.fantome = suite;
     if (!points.length || dernier(points).n < n) this._garder(Object.assign({}, depart), ancien);
 
-    this.morceaux.push({ n: n, p: Object.assign({}, p), o: Object.assign({}, o), geste: geste });
+    this.morceaux.push({ n: n, p: Object.assign({}, p), o: Object.assign({}, o), geste: geste,
+      y: depart.y.slice(), origine: this.origine });
     this._regler();
     this._calcul.restaurer(depart);
     this._constater();

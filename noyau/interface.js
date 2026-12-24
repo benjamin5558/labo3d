@@ -18,8 +18,9 @@
   var ATTENTE_CALCUL = 0.15;   // s après un réglage, avant de recalculer la suite
   var RYTHME_MESURES = 0.1;    // s entre deux écritures des mesures : plus vite, illisible
   var RYTHME_COURBES = 0.03;
+  var NEUF_MS = 12;            // par image, pour recalculer un mouvement depuis son départ
   var ECHELLE_MESURE = 10;     // s : passé qui choisit l'écriture d'une mesure
-  var DEUXIEME = '#b4540a';    // courbe comparée, si les deux ont la même couleur
+  var ECART_PANNEAUX = 8;      // px entre un panneau et le mouvement cadré
   var MEME_GESTE = 0.7;        // s entre deux crans d'un même réglage, au clavier ou en appuyant plusieurs fois
   var PROCHE = 10;             // px autour de la marque d'un changement où elle se lit
   var ATTENTE_APPUI = 0.4;     // s avant qu'un bouton − ou + maintenu ne continue
@@ -126,14 +127,10 @@
 
     // Un symbole qui nomme aussi une flèche de la scène en prend la couleur.
     var couleurs = new Map();
-    if (typeof THREE !== 'undefined') {
-      vecteurs.forEach(function (v) {
-        if (!couleurs.has(v.etiquette)) couleurs.set(v.etiquette, Labo.couleurLisible(v.couleur));
-      });
-    }
+    vecteurs.forEach(function (v) { if (!couleurs.has(v.etiquette)) couleurs.set(v.etiquette, v.couleur); });
     function symbole(texte) {
       var s = el('span', 'symbole', texte);
-      if (couleurs.has(texte)) s.style.color = couleurs.get(texte);
+      if (couleurs.has(texte)) Labo.teinter(s, couleurs.get(texte));
       return s;
     }
     // « r Rayon » : ajoute symbole et nom à un élément.
@@ -152,6 +149,7 @@
     var pause = false, ralenti = false;
     var scene = null;
     var maintien = null;                         // bouton − ou + maintenu
+    var cote = null;                             // panneau de droite, sur le PC
     var cadrage = null;                          // s avant le prochain recadrage, ou null
     var ecrireMesures = true;                    // à la prochaine image, sans attendre le rythme
     var PAS = Labo.PAS;
@@ -255,11 +253,41 @@
       cadreScene.replaceChildren(el('p', 'message', Labo.messageErreur(erreur)));
     }
 
+    // Ce que les panneaux recouvrent de la scène, px. Le mouvement est cadré entre eux.
+    function marges() {
+      var r = cadreScene.getBoundingClientRect(), m = { haut: 0, droite: 0, bas: 0, gauche: 0 };
+      function eviter(e, cote) {
+        var b = e.getBoundingClientRect();
+        if (!b.width || !b.height || b.right <= r.left || b.left >= r.right || b.bottom <= r.top || b.top >= r.bottom) return;
+        var pris = { haut: b.bottom - r.top, bas: r.bottom - b.top, gauche: b.right - r.left, droite: r.right - b.left }[cote];
+        m[cote] = Math.max(m[cote], Math.round(pris + ECART_PANNEAUX));
+      }
+      if (tableau.offsetParent === poste) {      // sur une fenêtre étroite, les panneaux sont sous la scène
+        eviter(panneauReglages, 'gauche');
+        eviter(cote, 'droite');
+      }
+      if (fiche.vues.length) eviter(barreVues, 'haut');
+      eviter(grande ? grande.bloc : defilement, 'bas');
+      return m;
+    }
+    function adapterScene() {
+      dansScene(function (s) {
+        var regard = s.regard && s.regard();
+        s.redimensionner();
+        if (regard && regard.libre) s.reprendre(regard);   // le regard choisi à la main est gardé
+      });
+    }
+    Labo.theme.suivre(function (theme, change) {
+      if (!change) return;
+      dansScene(function (s) { if (s.peindre) s.peindre(theme); });
+      dessinerVite = true;
+    }, fin.signal);
+
     // --- Contexte 3D perdu : la scène est refaite, avec le même regard ---
     var pertes = [], minuterieScene = 0, aRefaire = null;      // aRefaire : regard à rendre, ou null
     function ouvrirScene() {
       try {
-        scene = Labo.creerScene(cadreScene, fiche, { tactile: !!options.telephone, surPerte: scenePerdue });
+        scene = Labo.creerScene(cadreScene, fiche, { tactile: !!options.telephone, surPerte: scenePerdue, marges: marges });
       } catch (erreur) {
         perdreScene(erreur);
       }
@@ -317,13 +345,15 @@
       relireReglages();
     }
     // Un nouveau mouvement, avec les réglages de « moteur ». S'ils n'ont pas changé en route, le mouvement est déjà calculé.
-    function relancer(attente) {
+    function relancer() {
       var e = enregistrement;
       function pareil(a, b) { return Object.keys(b).every(function (id) { return a[id] === b[id]; }); }
-      if (e.vifs || e.premier > 0 || !pareil(moteur.p, e.morceaux[0].p) || !pareil(moteur.o, e.morceaux[0].o)) {
+      if (neuf || e.vifs || e.premier > 0 || !pareil(moteur.p, e.morceaux[0].p) || !pareil(moteur.o, e.morceaux[0].o)) {
         e.recommencer(moteur.p, moteur.o);
-        attenteCalcul = attente || 0;
+        attenteCalcul = 0;
       }
+      neuf = null;
+      neufAncien = false;
       morceau = e.morceaux[0];
       debut = 0;
       allerA(0);
@@ -347,15 +377,48 @@
       voulu = null;
       oublierEchelles();
     }
+    // Un réglage qui ne compte qu'au départ, ou un mouvement fini : tout est recalculé à part, puis montré au même
+    // instant. Pendant ce court calcul l'ancien mouvement continue ; un curseur glissé montre donc plusieurs étapes.
+    var neuf = null, neufAncien = false;         // neufAncien : un réglage a encore changé pendant le calcul
+    function recalculer(id) {
+      reprendreDerniers(id);
+      // L'ancien mouvement prend les réglages choisis : les commandes, les mesures et l'image les montrent déjà.
+      [moteur.p, moteur.o].forEach(function (x) { Object.keys(x).forEach(function (cle) { enregistrement.partout(cle, x[cle]); }); });
+      neufAncien = !!neuf;
+      if (!neuf) neuf = new Labo.Enregistrement(fiche, moteur.p, moteur.o);
+      suivreNeuf();
+    }
+    function suivreNeuf() {
+      if (!neuf) return;
+      var n = moteur.etape(), ancien = enregistrement, derniers = ancien.morceaux[ancien.morceaux.length - 1];
+      if (!neuf.calculer(n, NEUF_MS)) return;
+      // Les courbes gardent en pâle l'ancienne suite, le temps que la nouvelle soit calculée.
+      var suite = ancien.fantome || { points: ancien.points, evenements: ancien.evenements };
+      suite = { points: suite.points.filter(function (x) { return x.n > neuf.fin; }), evenements: suite.evenements.filter(function (x) { return x.n > neuf.fin; }) };
+      if (neuf.arret === null && suite.points.length) neuf.fantome = suite;
+      neuf.version = ancien.version + 1;
+      enregistrement = neuf;
+      neuf = null;
+      morceau = enregistrement.morceaux[0];
+      enregistrement.lire(moteur, n);
+      tete = moteur.t;
+      debut = Math.min(debut, tete);
+      voulu = null;
+      saut = dessinerVite = ecrireMesures = true;
+      attenteCalcul = ATTENTE_CALCUL;
+      oublierEchelles();
+      if (!neufAncien) return;
+      neufAncien = false;
+      neuf = new Labo.Enregistrement(fiche, derniers.p, derniers.o);
+    }
     function recadrerBientot() { cadrage = ATTENTE_CADRAGE; }
     // Après un changement de réglage ou d'option. id : le sien.
     function reglageChange(id) {
       barreUtilisee = false;
-      if (fiche.relance(id)) {
-        reprendreDerniers(id);
-        relancer(ATTENTE_CALCUL);
-      } else if (fiche.calcule(id)) refaireSuite(id);
-      else enregistrement.partout(id, id in moteur.p ? moteur.p[id] : moteur.o[id]);
+      var agit = fiche.agit(id);
+      if (agit === 'image' && !neuf) enregistrement.partout(id, id in moteur.p ? moteur.p[id] : moteur.o[id]);
+      else if (agit === 'suite' && !neuf && moteur.arret === null) refaireSuite(id);
+      else recalculer(id);
       montrerConsequences();
     }
     // L'instant montré a d'autres réglages : les commandes les suivent.
@@ -400,6 +463,11 @@
     // --- En-tête ---
     var entete = el('header', 'titre');
     entete.append(el('h1', '', fiche.titre), el('p', '', fiche.chapitre));
+    if (!options.telephone) {
+      var outils = el('div', 'outils');          // animation.js y ajoute « Garder »
+      outils.append(Labo.theme.controle(fin.signal));
+      entete.append(outils);
+    }
 
     // --- Réglages ---
     var panneauReglages = panneau('panneau reglages', 'Réglages');
@@ -645,11 +713,10 @@
 
     function texteAide(parametres) {
       if (!parametres.length) return '';
-      var relance = parametres.filter(function (par) { return fiche.relance(par.id); });
-      var symboles = relance.map(function (par) { return par.symbole; });
-      var quoi = relance.length === parametres.length ? 'Tout réglage' :
-        'Changer ' + (symboles.length > 1 ? symboles.slice(0, -1).join(', ') + ' ou ' : '') + symboles[symboles.length - 1];
-      return 'Maintiens − ou + pour varier en continu, ou tape une valeur.' + (relance.length ? ' ' + quoi + ' relance le mouvement.' : '');
+      var symboles = parametres.filter(function (par) { return fiche.agit(par.id) === 'depart'; }).map(function (par) { return par.symbole; });
+      return 'Maintiens − ou + pour varier en continu, ou tape une valeur : le mouvement s’adapte tout de suite.' + (symboles.length ?
+        ' Avec ' + (symboles.length > 1 ? symboles.slice(0, -1).join(', ') + ' ou ' : '') + symboles[symboles.length - 1] +
+        ', il est recalculé depuis le départ et montré au même instant.' : '');
     }
 
     // --- Options et vecteurs ---
@@ -664,11 +731,30 @@
       panneauReglages.appendChild(etiquette);
       cases.push({ id: id, element: c, defaut: cochee });
     }
-    var flechesVisibles = true;
+    // Une case pour tous les vecteurs, et une par ligne de la légende.
+    var flechesVisibles = true, choixVecteurs = [], caseVecteurs = null;      // choixVecteurs : {element, rangs}
+    function rangsCaches() {
+      return choixVecteurs.reduce(function (rangs, c) { return c.element.checked ? rangs : rangs.concat(c.rangs); }, []);
+    }
     function montrerVecteurs(visibles) {
       flechesVisibles = visibles;
-      dansScene(function (s) { s.vecteursVisibles(visibles); });
-      if (legende) legende.classList.toggle('eteinte', !visibles);
+      dansScene(function (s) { s.vecteursVisibles(visibles, rangsCaches()); });
+    }
+    function toutCocher(coches) {
+      choixVecteurs.forEach(function (c) { c.element.checked = coches; });
+      if (caseVecteurs) caseVecteurs.indeterminate = false;
+    }
+    function changerOptionVecteurs(cochee) {
+      if (!optionVecteurs || moteur.o.vecteurs === cochee) return;
+      moteur.o.vecteurs = cochee;
+      reglageChange('vecteurs');
+    }
+    function choisirVecteur() {
+      var montres = choixVecteurs.filter(function (c) { return c.element.checked; }).length;
+      caseVecteurs.checked = montres > 0;
+      caseVecteurs.indeterminate = montres > 0 && montres < choixVecteurs.length;
+      changerOptionVecteurs(montres > 0);
+      montrerVecteurs(montres > 0);
     }
     fiche.options.filter(function (option) { return option.id !== 'vecteurs'; }).forEach(function (option) {
       creerCase(option.id, option.nom, option.defaut, function (cochee) {
@@ -683,23 +769,32 @@
     if (vecteurs.length || optionVecteurs) {
       creerCase('vecteurs', optionVecteurs ? optionVecteurs.nom : 'Vecteurs',
         optionVecteurs ? optionVecteurs.defaut : true, function (cochee) {
-          if (optionVecteurs) {
-            moteur.o.vecteurs = cochee;
-            reglageChange('vecteurs');
-          }
+          toutCocher(cochee);
+          changerOptionVecteurs(cochee);
           montrerVecteurs(cochee);
         });
+      caseVecteurs = cases[cases.length - 1].element;
     }
     if (vecteurs.length) {
       legende = el('ul', 'legende');
-      var vus = new Set();
-      vecteurs.forEach(function (v) {
+      var vus = new Map();                       // des vecteurs identiques partagent leur ligne
+      vecteurs.forEach(function (v, rang) {
         var cle = JSON.stringify([v.etiquette, v.nom, v.couleur]);
-        if (vus.has(cle)) return;
-        vus.add(cle);
-        var ligne = el('li'), s = el('span', 'symbole', v.etiquette);
-        if (typeof THREE !== 'undefined') s.style.color = Labo.couleurLisible(v.couleur);
-        ligne.append(s, ' ', v.nom);
+        if (vus.has(cle)) {
+          vus.get(cle).rangs.push(rang);
+          return;
+        }
+        var ligne = el('li'), etiquette = el('label'), c = el('input'), texte = el('span'), choix = { element: c, rangs: [rang] };
+        c.type = 'checkbox';
+        c.checked = caseVecteurs.checked;
+        ecouter(c, 'change', choisirVecteur);
+        vus.set(cle, choix);
+        choixVecteurs.push(choix);
+        var s = el('span', 'symbole', v.etiquette);
+        Labo.teinter(s, v.couleur);
+        texte.append(s, ' ', v.nom);
+        etiquette.append(c, texte);
+        ligne.appendChild(etiquette);
         legende.appendChild(ligne);
       });
       panneauReglages.appendChild(legende);
@@ -712,7 +807,9 @@
       reglages.forEach(function (r) { r.imposer(); });
       cases.forEach(function (c) {
         c.element.checked = c.defaut;
-        if (c.id === 'vecteurs') montrerVecteurs(c.defaut);
+        if (c.id !== 'vecteurs') return;
+        toutCocher(c.defaut);
+        montrerVecteurs(c.defaut);
       });
       montrerConsequences();
       mettreEnPause(false);
@@ -927,10 +1024,12 @@
     function montrerMesures(valeurs) {
       valeursEcrites = fiche.mesures.map(function (m) { return valeurs[m.id]; });
       mesures.forEach(function (m, j) {
-        var e = m.equilibre ? m.fiche.equilibre(moteur.p, moteur.o) : NaN;
+        var e = m.equilibre ? m.fiche.equilibre(moteur.p, moteur.o, morceau) : NaN;
         mettreAEchelle(m, j, valeurs[m.fiche.id], e);
         ecrire(m.nombre, Labo.formater(valeurs[m.fiche.id], m.fiche.decimales, m.echelle));
-        if (m.equilibre) ecrire(m.equilibre, texteEquilibre(j, e));
+        if (!m.equilibre) return;
+        m.equilibre.hidden = !Number.isFinite(e);
+        ecrire(m.equilibre, texteEquilibre(j, e));
       });
       montrerReperes();
       if (grande) grande.montrerValeurs();
@@ -943,7 +1042,7 @@
     function montrerReperes() {
       (grande ? courbes.concat(grande) : courbes).forEach(function (c) {
         if (!c.repere) return;
-        var e = fiche.mesures[c.rangs[0]].equilibre(moteur.p, moteur.o);
+        var e = fiche.mesures[c.rangs[0]].equilibre(moteur.p, moteur.o, morceau);
         c.repere.hidden = !Number.isFinite(e);
         if (c === grande) ecrire(c.repere, texteEquilibre(c.rangs[0], e));
       });
@@ -976,7 +1075,12 @@
       return trace;
     }
     function rangMesure(id) { return fiche.mesures.findIndex(function (m) { return m.id === id; }); }
-    function couleurMesure(j) { return couleurs.get(fiche.mesures[j].symbole) || Labo.COULEUR_COURBE; }
+    function couleurMesure(j) {
+      var c = couleurs.get(fiche.mesures[j].symbole);
+      return c ? Labo.couleurLisible(c) : Labo.theme.jeton('courbe');
+    }
+    // La deuxième d'une comparaison, si les deux ont la même couleur.
+    function seconde(rangs, i) { return i > 0 && couleurMesure(rangs[i]) === couleurMesure(rangs[0]); }
     function ecrireMesure(j, v) {
       return Labo.formater(v, fiche.mesures[j].decimales, mesures[j].echelle) + unite(fiche.mesures[j].unite);
     }
@@ -1017,7 +1121,7 @@
       var m = fiche.mesures[j], liste = [];
       if (!m.equilibre) return liste;
       enregistrement.morceaux.forEach(function (x, i, tous) {
-        var v = m.equilibre(x.p, x.o), a = i + 1 < tous.length ? tous[i + 1].n * PAS : Infinity, avant = liste[liste.length - 1];
+        var v = m.equilibre(x.p, x.o, x), a = i + 1 < tous.length ? tous[i + 1].n * PAS : Infinity, avant = liste[liste.length - 1];
         if (avant && Object.is(avant.v, v)) avant.a = a;
         else liste.push({ de: x.n * PAS, a: a, v: v });
       });
@@ -1066,8 +1170,7 @@
         if (!c.trace.canvas.offsetParent) return;          // onglet fermé
         c.trace.poser({
           series: c.rangs.map(function (j, i) {
-            var couleur = couleurMesure(j);
-            return { points: enregistrement.points, j: j, couleur: i && couleur === couleurMesure(c.rangs[0]) ? DEUXIEME : couleur };
+            return { points: enregistrement.points, j: j, couleur: seconde(c.rangs, i) ? Labo.theme.jeton('courbe-2') : couleurMesure(j) };
           }),
           version: enregistrement.version, fin: enregistrement.fin, debut: debut, duree: duree, tete: tete, valeurs: valeurs,
           echelle: c.vise, marge: c === grande ? 0 : marge, equilibres: c.equilibres, evenements: enregistrement.evenements,
@@ -1135,6 +1238,7 @@
       g.trace.detruire();
       g.bloc.remove();
       page.classList.remove('agrandie');
+      adapterScene();
       if (corpsOnglets) corpsOnglets.scrollTop = g.defilement;
       if (g.origine.isConnected) g.origine.focus({ preventScroll: true });
     }
@@ -1151,8 +1255,8 @@
       function ecrireCles() {
         g.valeurs = g.rangs.map(function (rang, i) {
           var cle = nommer(el('p', 'cle'), fiche.mesures[rang]), valeur = el('strong');
-          var couleur = couleurMesure(rang), trait = el('span', 'trait');
-          trait.style.background = i && couleur === couleurMesure(j) ? DEUXIEME : couleur;
+          var trait = el('span', seconde(g.rangs, i) ? 'trait seconde' : 'trait'), propre = couleurs.get(fiche.mesures[rang].symbole);
+          if (propre && !seconde(g.rangs, i)) Labo.teinter(trait, propre);
           cle.prepend(trait);
           cle.append(' ', valeur);
           return { cle: cle, valeur: valeur };
@@ -1188,6 +1292,7 @@
       page.classList.add('agrandie');
       tableau.appendChild(bloc);
       grande = g;
+      adapterScene();
       montrerReperes();
       ecouter(fermer, 'click', fermerGrande);
       fermer.focus({ preventScroll: true });
@@ -1201,10 +1306,12 @@
     var corpsOnglets = null;                     // sur le téléphone : l'onglet des courbes, qui défile
     var calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    var cote = el('div', 'panneau cote'), panneauCourbes = null;
+    cote = el('div', 'panneau cote');
+    var panneauCourbes = null;
     cote.appendChild(panneauMesures);
     if (courbes.length) {
       panneauCourbes = panneau('courbes', 'Courbes');
+      panneauCourbes.style.setProperty('--nombre', courbes.length);
       courbes.forEach(function (c) { panneauCourbes.appendChild(c.bloc); });
       cote.appendChild(panneauCourbes);
     }
@@ -1213,19 +1320,46 @@
     var dossier = el('div', 'dossier'), sommaire = el('nav', 'sommaire');
     sommaire.setAttribute('aria-label', 'Sous l’animation');
     dossier.appendChild(sommaire);
-    function rubrique(cle, titre, remplir) {
+    // Deux colonnes : ce qu’on lit pour comprendre, puis ce qui le complète.
+    var principale = el('div', 'colonne'), laterale = el('div', 'colonne');
+    dossier.append(principale, laterale);
+    function rubrique(cle, titre, remplir, colonne) {
       var section = el('section', cle), titreH2 = el('h2', '', titre), lien = el('a', '', titre);
       section.id = prefixe + cle;
       lien.href = '#' + section.id;
       section.appendChild(titreH2);
       remplir(section);
       sommaire.appendChild(lien);
-      dossier.appendChild(section);
+      if (colonne) colonne.appendChild(section);
+      else principale.before(section);           // sur toute la largeur, en premier
       return lien;
     }
     function liste(textes) {
       var ul = el('ul');
       textes.forEach(function (texte) { ul.appendChild(el('li', '', texte)); });
+      return ul;
+    }
+    // Un paragraphe par ligne de l’énoncé ; « a) » ou « 2. » se détache de sa question.
+    function paragraphes(texte) {
+      var bloc = el('div', 'texte');
+      texte.split(/\n+/).forEach(function (ligne) {
+        ligne = ligne.trim();
+        if (!ligne) return;
+        var question = /^((?:[a-z]|\d{1,2})[).])\s+(.+)$/i.exec(ligne), p = el('p', question ? 'question' : '', question ? '' : ligne);
+        if (question) p.append(el('span', 'numero', question[1] + ' '), el('span', '', question[2]));
+        bloc.appendChild(p);
+      });
+      return bloc;
+    }
+    // « Le long du plan : m a = P − f » : ce que dit l’équation, puis la formule.
+    function equations(textes) {
+      var ul = el('ul');
+      textes.forEach(function (texte) {
+        var li = el('li'), coupe = texte.indexOf(' : '), sens = coupe > 0 && !/=/.test(texte.slice(0, coupe));
+        if (sens) li.appendChild(el('span', 'sens', texte.slice(0, coupe + 3)));
+        li.appendChild(el('span', 'formule', sens ? texte.slice(coupe + 3) : texte));
+        ul.appendChild(li);
+      });
       return ul;
     }
     var modele = options.modele;
@@ -1235,27 +1369,27 @@
           if (!x[1]) return;
           var bloc = el('div');
           if (modele.enonce) bloc.appendChild(el('h3', '', x[0]));
-          bloc.appendChild(el('p', '', x[1]));
+          bloc.appendChild(paragraphes(x[1]));
           s.appendChild(bloc);
         });
         s.classList.toggle('comparaison', !!modele.enonce);
-      });
+      }, modele.enonce ? null : principale);
     }
-    if (options.corriger) rubrique('corriger', 'Corriger', options.corriger);
+    if (options.corriger) rubrique('corriger', 'Corriger', options.corriger, laterale);
     if (!modele && fiche.donnees.enonce) {
-      rubrique('enonce', 'Énoncé', function (s) { s.appendChild(el('p', '', fiche.donnees.enonce)); });
+      rubrique('enonce', 'Énoncé', function (s) { s.appendChild(paragraphes(fiche.donnees.enonce)); }, principale);
     }
     if (fiche.equations.length) {
-      rubrique('equations', 'Équations', function (s) { s.appendChild(liste(fiche.equations)); });
+      rubrique('equations', 'Équations', function (s) { s.appendChild(equations(fiche.equations)); }, principale);
     }
     if (fiche.hypotheses.length) {
-      rubrique('hypotheses', 'Hypothèses', function (s) { s.appendChild(liste(fiche.hypotheses)); });
+      rubrique('hypotheses', 'Hypothèses', function (s) { s.appendChild(liste(fiche.hypotheses)); }, laterale);
     }
     if (fiche.donnees.ajouts.length) {
       rubrique('ajouts', 'Ajouts à l’énoncé', function (s) {
         s.append(el('p', 'aide', (modele || fiche.donnees.modele ? 'Choisis pour le modèle' : 'Choisis par Claude') +
           ', l’énoncé ne les donne pas.'), liste(fiche.donnees.ajouts));
-      });
+      }, laterale);
     }
     var bilan = el('p', '', 'Vérification en cours…'), avis = null;
     bilan.setAttribute('role', 'status');
@@ -1285,7 +1419,7 @@
       if (!fiche.verifications.length) {
         s.append(el('p', 'aide', 'Cette animation n’a aucun test qui lui soit propre : seuls ses réglages sont essayés.'));
       }
-    });
+    }, principale);
     ecrire(lienVerifications, 'Vérification en cours…');
     montrerConsequences();
 
@@ -1335,7 +1469,7 @@
       page.append(poste);
     } else {
       plan.append(panneauReglages, centre, cote);
-      poste.append(entete, plan);
+      poste.append(entete, plan, sommaire);
       page.append(poste, dossier);
     }
     conteneur.appendChild(page);
@@ -1344,14 +1478,9 @@
 
     flechesVisibles = !optionVecteurs || optionVecteurs.defaut;
     ouvrirScene();
-    var tailleScene = new ResizeObserver(function () { 
-      dansScene(function (s) {
-        var regard = s.regard && s.regard();
-        s.redimensionner();
-        if (regard && regard.libre) s.reprendre(regard);   // le regard choisi à la main est gardé
-      });
-    });
+    var tailleScene = new ResizeObserver(adapterScene);
     tailleScene.observe(cadreScene);
+    if (!options.telephone) tailleScene.observe(plan);     // un avertissement sous le titre le fait descendre
 
     // Téléphone : un onglet par sujet. .annonces : ce que la page dit de l'animation (modèle, version).
     function monterOnglets() {
@@ -1424,6 +1553,7 @@
       var avant = moteur.t;
       if (!pause) avancer(ecoule * (ralenti ? RALENTI : 1));
       calculerSuite(ecoule);
+      suivreNeuf();
       if (voulu !== null) allerA(voulu * PAS);
       enregistrement.oublier(moteur.etape());
       montrerArret();
@@ -1471,6 +1601,8 @@
     var detruite = false;
     return {
       moteur: moteur,
+      // Une image de la scène pour une carte de l'accueil, ou null.
+      photographier: function (l, h) { return scene && scene.photographier ? scene.photographier(l, h) : null; },
       detruire: function () {
         if (detruite) return;
         detruite = true;

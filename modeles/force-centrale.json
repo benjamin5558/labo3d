@@ -27,8 +27,8 @@
   ],
   "intermediaires": [
     {"id":"acc","expr":"(m*r*omega^2 - (M+dM)*g - 4.8*frottement*vr)/(m+M+dM)"},
-    {"id":"Tf","expr":"(M+dM)*(g+acc)"},
-    {"id":"req","expr":"r0*(M/(M+dM))^(1/3)"},
+    {"id":"Tf","expr":"(M+dM)*(g+acc) + 4.8*frottement*vr"},
+    {"id":"req","expr":"((m*r^2*omega)^2/(m*(M+dM)*g))^(1/3)"},
     {"id":"xb","expr":"r*cos(theta)"},
     {"id":"zb","expr":"-r*sin(theta)"},
     {"id":"vx","expr":"vr*cos(theta) - r*omega*sin(theta)"},
@@ -42,9 +42,9 @@
   ],
   "mesures": [
     {"id":"r","symbole":"r","nom":"Rayon","unite":"m","decimales":3,"expr":"r","equilibre":"req"},
-    {"id":"omega","symbole":"ω","nom":"Vitesse angulaire","unite":"rad/s","decimales":2,"expr":"omega","equilibre":"sqrt(M*g/(m*r0))*(r0/req)^2"},
+    {"id":"omega","symbole":"ω","nom":"Vitesse angulaire","unite":"rad/s","decimales":2,"expr":"omega","equilibre":"omega*(r/req)^2"},
     {"id":"T","symbole":"T","nom":"Tension du fil","unite":"N","decimales":2,"expr":"Tf","equilibre":"(M+dM)*g"},
-    {"id":"L","symbole":"L","nom":"Moment cinétique en O","unite":"kg·m²/s","decimales":3,"expr":"m*r^2*omega","equilibre":"m*r0^2*sqrt(M*g/(m*r0))"},
+    {"id":"L","symbole":"L","nom":"Moment cinétique en O","unite":"kg·m²/s","decimales":3,"expr":"m*r^2*omega","equilibre":"m*r^2*omega"},
     {"id":"E","symbole":"E","nom":"Énergie mécanique","unite":"J","decimales":3,"expr":"0.5*(m+M+dM)*vr^2 + 0.5*m*r^2*omega^2 + (M+dM)*g*r","equilibre":null}
   ],
   "courbes": ["r","omega"],

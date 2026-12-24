@@ -27,7 +27,9 @@
   ],
   "intermediaires": [
     {"id":"v","expr":"sqrt(vx^2+vy^2+vz^2)"},
-    {"id":"vperp","expr":"sqrt(vy^2+vz^2)"}
+    {"id":"vperp","expr":"sqrt(vy^2+vz^2)"},
+    {"id":"yaxe","expr":"y+m*vz/(q*B)"},
+    {"id":"zaxe","expr":"z-m*vy/(q*B)"}
   ],
   "arrets": [
     {"si":"x>=0.2","message":"La particule a parcouru 20 cm le long du champ."},
@@ -36,7 +38,7 @@
   "mesures": [
     {"id":"temps","symbole":"t","nom":"temps réel écoulé","unite":"µs","decimales":3,"expr":"t*1e6","equilibre":null},
     {"id":"xcm","symbole":"x","nom":"avancée le long de B","unite":"cm","decimales":3,"expr":"100*x","equilibre":null},
-    {"id":"r","symbole":"R","nom":"distance à l'axe de l'hélice","unite":"cm","decimales":3,"expr":"100*sqrt(y^2+z^2)","equilibre":null},
+    {"id":"r","symbole":"R","nom":"distance à l'axe de l'hélice","unite":"cm","decimales":3,"expr":"100*sqrt((y-yaxe)^2+(z-zaxe)^2)","equilibre":null},
     {"id":"p","symbole":"p","nom":"pas de l'hélice (avancée par tour)","unite":"cm","decimales":3,"expr":"100*vx*2*pi*m/(q*B)","equilibre":null},
     {"id":"vit","symbole":"v","nom":"norme de la vitesse","unite":"km/s","decimales":2,"expr":"v/1000","equilibre":null},
     {"id":"vpar","symbole":"v∥","nom":"vitesse parallèle à B","unite":"km/s","decimales":2,"expr":"vx/1000","equilibre":null},
@@ -47,7 +49,7 @@
   "objets": [
     {"type":"bille","centre":["x","y","z"],"rayon":"0.003","couleur":"#e5533d","nom":"q, m"},
     {"type":"trajectoire","point":["x","y","z"],"duree":0.000003},
-    {"type":"tige","de":["-0.01","0","0"],"a":["-0.01+0.22*voirB","0","0"],"rayon":"0.0004*voirB"}
+    {"type":"tige","de":["-0.01","yaxe","zaxe"],"a":["-0.01+0.22*voirB","yaxe","zaxe"],"rayon":"0.0004*voirB"}
   ],
   "vecteurs": [
     {"etiquette":"v","nom":"vitesse","couleur":"#2e86de","origine":["x","y","z"],"composantes":["vx","vy","vz"],"unite":"m/s"},
