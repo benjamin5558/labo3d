@@ -45,6 +45,7 @@
     {"id":"vper","symbole":"v⊥","nom":"vitesse perpendiculaire à B","unite":"km/s","decimales":2,"expr":"vperp/1000","equilibre":null},
     {"id":"ang","symbole":"θ","nom":"angle entre v et B","unite":"°","decimales":1,"expr":"atan2(vperp,vx)*180/pi","equilibre":null}
   ],
+  "essentiel": ["r", "p", "vit", "xcm"],
   "courbes": ["r","xcm","vit"],
   "objets": [
     {"type":"bille","centre":["x","y","z"],"rayon":"0.003","couleur":"#e5533d","nom":"q, m"},

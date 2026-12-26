@@ -36,6 +36,10 @@
   var PERTES_MAX = 3;          // de suite, en moins de PERTES_MS : au-delà, c'est à l'élève de relancer
   var PERTES_MS = 30000;
   var TRANCHE_MS = 6;          // calcul des vérifications entre deux images
+  var MESURES_MAX = 5;         // au-delà, l'essentiel d'abord
+  var COURBES_MAX = 3;
+  var ESSENTIELLES = 4;        // mesures montrées d'abord ; moitié moins de courbes
+  var VECTEURS_MAX = 4;        // au-delà, la légende ne montre d'abord que les symboles
 
   var compteur = 0;            // rend uniques les identifiants de chaque page ouverte
 
@@ -109,7 +113,7 @@
   // options.corrige : {titre, remplir(section), ouvrir()}, le corrigé, dans un onglet à côté de l'énoncé ; ouvrir() est
   // appelée quand il est montré.
   // options.telephone : la scène en haut, le reste dans des onglets.
-  // Renvoie {moteur, detruire()} ; moteur est null si la fiche est refusée.
+  // Renvoie {moteur, voir(resultat), detruire()} ; moteur est null si la fiche est refusée.
   Labo.afficherAnimation = function (conteneur, donnees, options) {
     var fiche, moteur;
     try {
@@ -295,7 +299,8 @@
     var pertes = [], minuterieScene = 0, aRefaire = null;      // aRefaire : regard à rendre, ou null
     function ouvrirScene() {
       try {
-        scene = Labo.creerScene(cadreScene, fiche, { tactile: !!options.telephone, surPerte: scenePerdue, marges: marges });
+        scene = Labo.creerScene(cadreScene, fiche, { tactile: !!options.telephone, surPerte: scenePerdue, marges: marges,
+          mouvement: function () { return enregistrement; } });       // les étiquettes y choisissent leur place
       } catch (erreur) {
         perdreScene(erreur);
       }
@@ -423,6 +428,7 @@
     // Après un changement de réglage ou d'option. id : le sien.
     function reglageChange(id) {
       barreUtilisee = false;
+      oublierVise();
       var agit = fiche.agit(id);
       if (agit === 'image' && !neuf) enregistrement.partout(id, id in moteur.p ? moteur.p[id] : moteur.o[id]);
       else if (agit === 'suite' && !neuf && moteur.arret === null) refaireSuite(id);
@@ -800,12 +806,22 @@
         choixVecteurs.push(choix);
         var s = el('span', 'symbole', v.etiquette);
         Labo.teinter(s, v.couleur);
-        texte.append(s, ' ', v.nom);
+        texte.append(s, ' ', el('span', 'nom', v.nom));
         etiquette.append(c, texte);
         ligne.appendChild(etiquette);
         legende.appendChild(ligne);
       });
       panneauReglages.appendChild(legende);
+      // Beaucoup de vecteurs : leurs symboles seuls, en pastilles. Leur nom se lit au survol, ou tous ensemble.
+      if (choixVecteurs.length > VECTEURS_MAX) {
+        panneauReglages.appendChild(boutonPlus('labo3d-noms-vecteurs', 'Voir leurs noms', 'Symboles seuls', function (tout) {
+          legende.classList.toggle('condensee', !tout);
+          choixVecteurs.forEach(function (c) {
+            if (tout) c.element.parentNode.removeAttribute('title');
+            else c.element.parentNode.title = c.element.nextSibling.querySelector('.nom').textContent;
+          });
+        }));
+      }
     }
 
     ecouter(boutonDepart, 'click', function () {
@@ -853,6 +869,9 @@
     boutonArret.hidden = true;
     arret.append(messageArret, boutonArret);
     arret.classList.add('vide');
+    var vu = el('p', 'vu');                      // ce que montre « Voir dans la scène »
+    vu.setAttribute('role', 'status');
+    vu.hidden = true;
     tableau.append(cadreScene, arret);
 
     var barreTemps = el('div', 'temps');
@@ -898,7 +917,7 @@
       bulleTemps.style.left = Math.max(0, Math.min(x - l / 2, rail.offsetWidth - l)) + 'px';
     }
     defilement.append(rail, horloge);
-    centre.append(barreVues, tableau, defilement, barreTemps);
+    centre.append(barreVues, vu, tableau, defilement, barreTemps);
     ecouter(instants, 'input', function () { allerParLaBarre(Number(instants.value) * PAS); });
     function allerParLaBarre(t) {
       mettreEnPause(true);
@@ -955,6 +974,7 @@
     }
 
     function mettreEnPause(oui) {
+      oublierVise();
       pause = oui;
       if (!oui) barreUtilisee = false;
       ecrire(boutonPause, oui ? 'Lecture' : 'Pause');
@@ -963,6 +983,44 @@
       mettreEnPause(false);
       reprendreDerniers();
       relancer();
+    }
+
+    // --- « Voir dans la scène » : un résultat du corrigé ---
+    // Le mouvement reprend avec les réglages de ce résultat, puis s'arrête à son instant.
+    var vise = null;                             // {t: s d'écran, mesure: rang, pret}
+    function oublierVise() {
+      vise = null;
+      vu.hidden = true;
+    }
+    // x : {parametres, options, instant (vraies s), mesure (id)}.
+    function voir(x) {
+      var depart = Labo.valeursParDefaut(fiche), fleches = moteur.o.vecteurs;
+      mettreEnPause(true);
+      Object.assign(moteur.p, depart.p, x.parametres);
+      Object.assign(moteur.o, depart.o);
+      Object.keys(x.options || {}).forEach(function (id) { moteur.o[id] = !!x.options[id]; });
+      if (optionVecteurs) moteur.o.vecteurs = fleches;     // les flèches restent au choix de l'élève
+      reglages.forEach(function (r) { r.imposer(); });
+      cases.forEach(function (c) { if (c.id !== 'vecteurs') c.element.checked = moteur.o[c.id]; });
+      montrerConsequences();
+      relancer();
+      recadrerBientot();
+      vise = { t: x.instant / secondesReelles, mesure: rangMesure(x.mesure), pret: false };
+      suivreVise();
+    }
+    // L'instant visé n'est peut-être pas encore calculé, et la durée montrée change encore : à refaire à chaque image.
+    function suivreVise() {
+      if (!vise || vise.pret) return;
+      var e = enregistrement, n = Math.round(vise.t / PAS);
+      if (vise.t > debut + duree) debut = vise.t - (1 - SUITE) * duree;
+      if (e.arret !== null) debut = Math.max(0, Math.min(debut, e.fin * PAS - duree));
+      allerA(vise.t);
+      if ((e.arret === null && e.fin < n) || attenteCalcul > 0 || Math.abs(dureeVisee - duree) > 0.002 * dureeVisee) return;
+      vise.pret = true;
+      var m = fiche.mesures[vise.mesure], v = moteur.mesures()[m.id];
+      vu.replaceChildren(symbole(m.symbole), ' ' + m.nom + ' : ', el('strong', '', Labo.formater(v, m.decimales) + unite(m.unite)),
+        ' à t = ' + ecrireInstant(moteur.t));
+      vu.hidden = false;
     }
     function montrerVitesse() {
       ecrire(vitesse, texteVitesse(secondesReelles * (ralenti ? RALENTI : 1)));
@@ -985,11 +1043,11 @@
     });
 
     function montrerArret() {
-      var message = moteur.arret || '';
+      var message = vise ? '' : moteur.arret || '';        // la place est à ce qu'on est venu voir
       ecrire(messageArret, message);
       boutonArret.hidden = !message;
       arret.classList.toggle('vide', !message);
-      boutonPause.disabled = !!message;
+      boutonPause.disabled = !!moteur.arret;
     }
 
     // --- Mesures ---
@@ -1006,8 +1064,7 @@
         ligne.appendChild(equilibre);
       }
       panneauMesures.appendChild(ligne);
-      return { fiche: m, nombre: nombre, equilibre: equilibre,
-        echelle: 0 };
+      return { fiche: m, ligne: ligne, nombre: nombre, equilibre: equilibre, echelle: 0 };
     });
 
     // L'échelle d'une mesure choisit son écriture, avec ou sans puissance de 10 : c'est la plus
@@ -1315,14 +1372,33 @@
     var calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     cote = el('div', 'panneau cote');
-    var panneauCourbes = null;
-    cote.appendChild(panneauMesures);
+    var panneauCourbes = null, suivi = el('div', 'suivi');           // suivi : mesures et courbes, sur le PC
+    suivi.appendChild(panneauMesures);
     if (courbes.length) {
       panneauCourbes = panneau('courbes', 'Courbes');
-      panneauCourbes.style.setProperty('--nombre', courbes.length);
       courbes.forEach(function (c) { panneauCourbes.appendChild(c.bloc); });
-      cote.appendChild(panneauCourbes);
+      suivi.appendChild(panneauCourbes);
     }
+    // Trop de mesures d'un coup : l'essentiel d'abord. « essentiel » de la fiche le choisit, sinon les mesures tracées,
+    // puis les premières. Sur le téléphone, les courbes ont leur onglet : elles y sont toutes.
+    var autresMesures = fiche.mesures.length > MESURES_MAX ? fiche.mesures.map(function (m) { return m.id; }) : [];
+    if (autresMesures.length) {
+      var choisies = (Array.isArray(fiche.donnees.essentiel) ? fiche.donnees.essentiel : []).filter(function (id) { return autresMesures.includes(id); });
+      if (!choisies.length) choisies = fiche.courbes.concat(autresMesures);
+      choisies = new Set(Array.from(new Set(choisies)).slice(0, ESSENTIELLES));
+      autresMesures = autresMesures.filter(function (id) { return !choisies.has(id); });
+    }
+    var autresCourbes = !options.telephone && courbes.length > COURBES_MAX ? courbes.slice(ESSENTIELLES / 2) : [];
+    function montrerTout(tout) {
+      mesures.forEach(function (m) { m.ligne.hidden = !tout && autresMesures.includes(m.fiche.id); });
+      autresCourbes.forEach(function (c) { c.bloc.hidden = !tout; });
+      if (panneauCourbes) panneauCourbes.style.setProperty('--nombre', courbes.length - (tout ? 0 : autresCourbes.length));
+      dessinerVite = true;
+    }
+    if (autresMesures.length + autresCourbes.length) {
+      suivi.appendChild(boutonPlus('labo3d-tout', 'Tout afficher (' + (autresMesures.length + autresCourbes.length) + ' de plus)', 'L’essentiel seulement', montrerTout));
+      if (options.telephone) panneauMesures.appendChild(suivi.lastChild);
+    } else montrerTout(true);
 
     // --- Textes de la fiche ---
     var dossier = el('div', 'dossier'), sommaire = el('nav', 'sommaire');
@@ -1370,15 +1446,21 @@
       });
       return ul;
     }
-    // Énoncé et corrigé au même endroit, un onglet chacun. parties : [{cle, titre, remplir(panneau), ouvrir()}].
+    // Sur le PC, le panneau de droite : mesures, énoncé et corrigé, un onglet chacun, à côté de la scène.
+    // parties : [{cle, titre, complet, volet ou remplir(volet), ouvrir()}]. complet : le titre entier, s'il est plus long.
+    var parties = [{ cle: 'suivi', titre: 'Mesures', volet: suivi }];
     var ouvrirPartie = function () {};           // montre l'onglet qui contient cet élément
-    function exercice(parties) {
-      var section = el('section', 'exercice'), barre = el('div', 'choix');
+    function monterCote() {
+      if (parties.length === 1) {
+        cote.appendChild(suivi);
+        return;
+      }
+      var barre = el('div', 'choix');
       barre.setAttribute('role', 'tablist');
-      barre.setAttribute('aria-label', 'Exercice');
-      section.appendChild(barre);
+      barre.setAttribute('aria-label', 'À côté de la scène');
+      cote.appendChild(barre);
       parties.forEach(function (x, i) {
-        var b = x.bouton = bouton('', x.titre), volet = x.volet = el('div', x.cle), lien = el('a', '', x.titre);
+        var b = x.bouton = bouton('', x.titre), volet = x.volet = x.volet || el('div', x.cle);
         b.setAttribute('role', 'tab');
         b.id = prefixe + 'choix-' + x.cle;
         volet.id = prefixe + x.cle;
@@ -1386,15 +1468,20 @@
         volet.setAttribute('aria-labelledby', b.id);
         volet.tabIndex = 0;
         b.setAttribute('aria-controls', volet.id);
-        lien.href = '#' + volet.id;
-        volet.appendChild(el('h2', 'cache', x.titre));     // plan de la page, pour un lecteur d'écran
-        x.remplir(volet);
+        if (x.remplir) {
+          volet.appendChild(el('h2', x.complet ? '' : 'cache', x.complet || x.titre));     // plan de la page, pour un lecteur d'écran
+          x.remplir(volet);
+        }
         barre.appendChild(b);
-        section.appendChild(volet);
-        sommaire.appendChild(lien);
+        cote.appendChild(volet);
         ecouter(b, 'click', function () { montrer(i); });
       });
+      // Pour lire, le panneau s'élargit : la scène se cadre dans la place qui reste.
       function montrer(i) {
+        var large = page.classList.contains('lecture');
+        page.classList.toggle('lecture', i > 0);
+        dessinerVite = true;
+        if (large !== i > 0) adapterScene();
         parties.forEach(function (x, j) {
           x.bouton.setAttribute('aria-selected', i === j);
           x.bouton.tabIndex = i === j ? 0 : -1;
@@ -1415,14 +1502,12 @@
         if (i >= 0 && parties[i].volet.hidden) montrer(i);
       };
       montrer(0);
-      principale.appendChild(section);
     }
 
     var modele = options.modele, corrige = options.corrige || null, dossierCorrige = null;      // dossierCorrige : son onglet, sur le téléphone
-    var enOnglets = corrige && !options.telephone && fiche.donnees.enonce && !(modele && modele.enonce);
     function monterEnonce(titre, remplir) {
-      if (enOnglets) exercice([{ cle: 'enonce', titre: titre, remplir: remplir }, Object.assign({ cle: 'corrige' }, corrige)]);
-      else rubrique('enonce', titre, remplir, principale);
+      if (options.telephone) rubrique('enonce', titre, remplir, principale);
+      else parties.push({ cle: 'enonce', titre: titre, remplir: remplir });
     }
     if (modele && fiche.donnees.enonce) {        // d'abord : c'est à l'élève de comparer
       var comparer = function (s) {
@@ -1448,7 +1533,9 @@
       partieCorrige.append(el('h2', '', corrige.titre));
       corrige.remplir(partieCorrige);
       dossierCorrige.append(partieCorrige);
-    } else if (corrige && !enOnglets) rubrique('corrige', corrige.titre, corrige.remplir, principale);
+    } else if (corrige) {
+      parties.push({ cle: 'corrige', titre: 'Corrigé', complet: corrige.titre === 'Corrigé' ? '' : corrige.titre, remplir: corrige.remplir, ouvrir: corrige.ouvrir });
+    }
     if (fiche.equations.length) {
       rubrique('equations', 'Équations', function (s) { s.appendChild(equations(fiche.equations)); }, principale);
     }
@@ -1538,13 +1625,17 @@
       poste.append(entete, centre, monterOnglets());
       page.append(poste);
     } else {
+      monterCote();
       plan.append(panneauReglages, centre, cote);
       poste.append(entete, plan, sommaire);
       page.append(poste, dossier);
       // Un lien vers l'énoncé ou le corrigé ouvre son onglet ; le navigateur y va ensuite.
       ecouter(page, 'click', function (e) {
         var lien = e.target.closest('a[href^="#"]');
-        if (lien) ouvrirPartie(document.getElementById(lien.getAttribute('href').slice(1)));
+        if (!lien) return;
+        var cible = document.getElementById(lien.getAttribute('href').slice(1));
+        ouvrirPartie(cible);
+        if (cote.contains(cible)) e.preventDefault();      // déjà à l'écran, à côté de la scène
       });
     }
     conteneur.appendChild(page);
@@ -1746,6 +1837,27 @@
       return bloc;
     }
 
+    // « Tout afficher » et son contraire. Le choix est retenu d'une animation à l'autre. appliquer(tout) est appelée tout de suite.
+    function boutonPlus(cle, plus, moins, appliquer) {
+      var b = bouton('discret plus-ou-moins'), tout = false;
+      try { tout = localStorage.getItem(cle) === '1'; } catch (erreur) { /* le choix par défaut */ }
+      function montrer() {
+        ecrire(b, tout ? moins : plus);
+        b.setAttribute('aria-expanded', tout);
+        appliquer(tout);
+      }
+      ecouter(b, 'click', function () {
+        tout = !tout;
+        try {
+          if (tout) localStorage.setItem(cle, '1');
+          else localStorage.removeItem(cle);
+        } catch (erreur) { /* retenu jusqu'à la fermeture seulement */ }
+        montrer();
+      });
+      montrer();
+      return b;
+    }
+
     // --- Une image ---
     var demande = 0, precedente = null, verifie = false;
     var depuisMesures = 0, depuisCourbes = 0;
@@ -1765,6 +1877,7 @@
       calculerSuite(ecoule);
       suivreNeuf();
       if (voulu !== null) allerA(voulu * PAS);
+      suivreVise();
       enregistrement.oublier(moteur.etape());
       montrerArret();
       montrerInstant();
@@ -1811,6 +1924,7 @@
     var detruite = false;
     return {
       moteur: moteur,
+      voir: voir,
       // Une image de la scène pour une carte de l'accueil, ou null.
       photographier: function (l, h) { return scene && scene.photographier ? scene.photographier(l, h) : null; },
       detruire: function () {

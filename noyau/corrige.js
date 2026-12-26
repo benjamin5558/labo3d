@@ -270,6 +270,7 @@
   }
 
   // Montre un corrigé déjà contrôlé. fiche : celle de la version corrigée, données ou compilée.
+  // options : signal ; voir({parametres, options, instant, mesure}), facultatif, montre un résultat dans la scène.
   // Renvoie {controler()} : compare les résultats à la simulation, une seule fois ; fait aussi à la première question ouverte.
   Labo.montrerCorrige = function (section, corrige, fiche, options) {
     var signal = options && options.signal, valeurs = Labo.calculerCorrige(corrige), etats = {}, commence = false;
@@ -277,6 +278,16 @@
     if (corrige.niveau) bloc.append(el('p', 'niveau', 'Niveau : ' + corrige.niveau));
     bloc.append(el('p', 'aide', 'Cherche d’abord, puis ouvre les questions une par une. La simulation contrôle les nombres ; une explication peut contenir une erreur.'));
 
+    // Montre dans la scène la situation et l'instant où ce résultat se vérifie.
+    function boutonVoir(r) {
+      var b = el('button', 'discret voir', 'Voir dans la scène'), c = r.controle;
+      b.type = 'button';
+      b.setAttribute('aria-label', 'Voir ' + r.symbole + ' dans la scène');
+      b.addEventListener('click', function () {
+        options.voir({ parametres: c.parametres, options: c.options, instant: evaluer(c.instant, valeurs), mesure: c.mesure });
+      });
+      return b;
+    }
     function partie(reponse, titre) {
       var p = el('div', 'partie');
       p.append(el('h3', '', titre));
@@ -298,9 +309,11 @@
       if (q.resultats.length) {
         var resultats = partie(reponse, q.resultats.length > 1 ? 'Résultats' : 'Résultat');
         q.resultats.forEach(function (r) {
-          var etat = el('p', 'controle', r.controle ? 'Contrôle par la simulation…' : 'Non contrôlé par la simulation');
+          var etat = el('p', 'controle', r.controle ? 'Contrôle par la simulation…' : 'Non contrôlé par la simulation'), suite = el('div', 'suite');
           if (r.controle) etats[r.id] = { element: etat, resultat: r };
-          resultats.append(el('p', 'formule resultat', ecrireResultat(r, valeurs[r.id])), etat);
+          suite.append(etat);
+          if (r.controle && options && options.voir) suite.append(boutonVoir(r));
+          resultats.append(el('p', 'formule resultat', ecrireResultat(r, valeurs[r.id])), suite);
         });
       }
       partie(reponse, 'Conclusion').append(el('p', '', q.conclusion));

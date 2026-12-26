@@ -61,6 +61,7 @@
     {"id":"fmax","symbole":"fs,max","nom":"Frottement statique maximal","unite":"N","decimales":2,"expr":"ms*N","equilibre":null},
     {"id":"Em","symbole":"Em","nom":"Énergie mécanique","unite":"J","decimales":2,"expr":"0.5*m*v^2+m*g*(L-s)*sa","equilibre":null}
   ],
+  "essentiel": ["dist", "vit", "a", "frottement"],
   "courbes": ["vit","dist","a"],
   "objets": [
     {"type":"sol","y":"0"},

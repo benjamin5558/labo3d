@@ -47,6 +47,7 @@
     {"id":"d","symbole":"d","nom":"Distance parcourue","unite":"m","decimales":3,"expr":"s","equilibre":null},
     {"id":"Em","symbole":"Em","nom":"Énergie mécanique","unite":"J","decimales":3,"expr":"0.5*(M+m)*vit^2+m*g*(ym-hm/2)","equilibre":null}
   ],
+  "essentiel": ["a", "T", "vitesse", "d"],
   "courbes": ["vitesse","d","T"],
   "objets": [
     {"type":"sol","y":"0"},

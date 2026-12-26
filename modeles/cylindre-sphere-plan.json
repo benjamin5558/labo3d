@@ -63,6 +63,7 @@
     {"id":"E_c","symbole":"Em cyl","nom":"Énergie mécanique du cylindre","unite":"J","decimales":3,"expr":"0.5*m*vc^2+0.5*(kc*m*R^2)*(vc/R)^2+m*g*(yc-hb-R*cos(al))","equilibre":null},
     {"id":"E_s","symbole":"Em sph","nom":"Énergie mécanique de la sphère","unite":"J","decimales":3,"expr":"0.5*m*vs^2+0.5*(ks*m*R^2)*(vs/R)^2+m*g*(ys-hb-R*cos(al))","equilibre":null}
   ],
+  "essentiel": ["acc_c", "acc_s", "v_c", "v_s"],
   "courbes": ["v_c","v_s","d_c","d_s"],
   "objets": [
     {"type":"sol","y":"0"},

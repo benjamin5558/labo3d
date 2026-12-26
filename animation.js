@@ -237,8 +237,9 @@
 
   // Remplit l'onglet du corrigé. trouve : voir trouverCorrige. note : phrase placée avant, ou ''.
   // id : celui de l'animation si l'élève peut demander un corrigé, sinon null : rien n'est alors demandé à Claude.
+  // voir(resultat) : le montre dans la scène.
   // Renvoie {remplir(section), ouvrir()} pour Labo.afficherAnimation, et reprendre().
-  function monterCorrige(id, donnees, trouve, note, options, signal) {
+  function monterCorrige(id, donnees, trouve, note, voir, options, signal) {
     var prefixe = options.prefixe || Labo.PREFIXE, memoire = Labo.memoire(prefixe), cle = 'corrige-' + id;
     var liste = el('div'), pied = el('div', 'demande');
     var ouvert = false, montre = null, fin = null;       // montre : {controler()} du corrigé affiché
@@ -252,7 +253,8 @@
       liste.replaceChildren();
       if (note) liste.append(el('p', 'note', note));
       else if (trouve.ancien) liste.append(el('p', 'note', 'Corrigé de la version précédente de cette animation : l’énoncé est le même.'));
-      montre = Labo.montrerCorrige(liste, trouve.corrige, trouve.fiche, { signal: fin.signal });
+      // Le corrigé d'une autre version : ses réglages n'existent peut-être pas ici.
+      montre = Labo.montrerCorrige(liste, trouve.corrige, trouve.fiche, { signal: fin.signal, voir: trouve.ancien ? null : voir });
       if (ouvert) montre.controler();
     }
     // Le bouton touché vient de disparaître : le clavier reste dans l'onglet.
@@ -453,7 +455,7 @@
       if (trouve || demandable) {
         corrige = monterCorrige(demandable ? demande.id : null, donnees, trouve, !enonce ? '' : options.telephone ?
           'Ce corrigé répond à l’énoncé type, pas au tien : les questions et les valeurs peuvent être différentes.' :
-          'Ce corrigé répond à l’énoncé type, pas au tien. Pour obtenir celui de ton exercice, clique sur « Garder dans Mes animations ».', options, fin.signal);
+          'Ce corrigé répond à l’énoncé type, pas au tien. Pour obtenir celui de ton exercice, clique sur « Garder dans Mes animations ».', function (x) { if (animation && animation.voir) animation.voir(x); }, options, fin.signal);
         corrige.titre = demande.modele ? 'Corrigé de l’énoncé type' : 'Corrigé';
       }
       var animation = Labo.afficherAnimation(conteneur, donnees, reference ? {

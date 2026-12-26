@@ -71,6 +71,7 @@
     {"id":"vitx","symbole":"vx","nom":"Vitesse horizontale","unite":"m/s","decimales":2,"expr":"Vx","equilibre":null},
     {"id":"Em","symbole":"Em","nom":"Énergie mécanique","unite":"J","decimales":4,"expr":"0.5*m*(Vx^2+Vy^2)+m*g*(Y-y0)","equilibre":null}
   ],
+  "essentiel": ["angle", "v", "reac", "haut"],
   "courbes": ["v","reac","haut"],
   "objets": [
     {"type":"sol","y":"0"},

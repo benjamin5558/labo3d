@@ -13,7 +13,7 @@
   };
   var IDENTIFIANT = /^[a-z0-9-]{1,80}$/;
   var CHAMPS = ['version', 'titre', 'chapitre', 'enonce', 'secondesReelles', 'constantes', 'parametres', 'options', 'etat',
-    'intermediaires', 'arrets', 'evenements', 'mesures', 'courbes', 'objets', 'vecteurs', 'vues', 'equations', 'hypotheses',
+    'intermediaires', 'arrets', 'evenements', 'mesures', 'essentiel', 'courbes', 'objets', 'vecteurs', 'vues', 'equations', 'hypotheses',
     'ajouts', 'verifications'];
 
   // Ce que le logiciel ajoute à une fiche enregistrée. Mal écrit, un de ces champs est oublié : la fiche marche sans lui.

@@ -44,6 +44,7 @@
     {"id":"Ep","symbole":"Ep","nom":"Énergie potentielle","unite":"GJ","decimales":3,"expr":"-mu*m/r/10^9","equilibre":null},
     {"id":"Em","symbole":"Em","nom":"Énergie mécanique","unite":"GJ","decimales":3,"expr":"(0.5*m*v^2-mu*m/r)/10^9","equilibre":null}
   ],
+  "essentiel": ["dist", "vit", "L", "Em"],
   "courbes": ["dist","vit","L","Em"],
   "objets": [
     {"type":"bille","centre":["0","0","0"],"rayon":"RT","couleur":"#3a7bd5","nom":"Terre"},

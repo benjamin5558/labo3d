@@ -49,6 +49,7 @@
     {"id":"vit","symbole":"v","nom":"Vitesse, avec air","unite":"m/s","decimales":2,"expr":"sqrt(vx^2+vy^2)","equilibre":null},
     {"id":"bilan","symbole":"Em+Wd","nom":"Énergie mécanique + énergie dissipée (avec air)","unite":"J","decimales":3,"expr":"0.5*m*(vx^2+vy^2)+m*g*y+W","equilibre":null}
   ],
+  "essentiel": ["dist", "distv", "haut", "hautv"],
   "courbes": ["alt","altv","dist","distv"],
   "objets": [
     {"type":"sol","y":"-R"},
